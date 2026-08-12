@@ -24,11 +24,21 @@ def file_sha256(path: pathlib.Path) -> str:
     return h.hexdigest()
 
 
-def files(root: pathlib.Path, exclude: Iterable[str] = ()) -> list[pathlib.Path]:
+def files(root: pathlib.Path, exclude: Iterable[str] = ()) -> list:
+    """Every file in the tree, sorted, minus `exclude` and minus git metadata.
+
+    `.git/` is skipped so that the artifact a host actually pulled can be verified
+    in place — clone the `site` branch, point scripts/verify at the checkout, and
+    the digest matches the release. Git metadata is never served by a static host,
+    so ignoring it removes no coverage and buys a real operating capability:
+    production can be audited without trusting the pipeline that produced it.
+    """
     skip = {str(s) for s in exclude}
     found = []
     for path in root.rglob("*"):
         if not path.is_file():
+            continue
+        if ".git" in path.relative_to(root).parts:
             continue
         rel = path.relative_to(root).as_posix()
         if rel in skip:

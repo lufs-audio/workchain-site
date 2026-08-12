@@ -5,52 +5,79 @@ A host is an adapter, not an identity. Each lane below consumes the same verifie
 
 | Lane | Target | Mechanism |
 |---|---|---|
-| 1 — primary managed edge | Cloudflare Pages | Direct Upload of `release/site` via Wrangler, from CI |
-| 2 — retained shadow release | any S3-compatible bucket | versioned `releases/<digest>/` prefix + pointer |
+| 1 — primary managed edge | Cloudflare Pages | Git integration watching the **`site` branch** |
+| 2 — retained shadow release | CI artifact / any S3-compatible bucket | `release/` retained off-host, 90 days |
 | 3 — warm OCI standby | exe.dev or a VPS | `Containerfile` + `compose.yaml`, deployed by image digest |
 | 4 — local certification | homelab | the same image on the other architecture, run quarterly |
 
-## Cloudflare Pages — read this before creating the project
+## The `site` branch is the interface
 
-**Create the Pages project in Direct Upload mode.** Cloudflare documents that a
-Git-integrated Pages project cannot later be converted to Direct Upload. Choosing
-the mode is therefore a one-way decision, and the portability contract wants
-production to consume the artifact CI verified rather than bytes a platform built
-from source on its own.
+This is the house output-branch adapter, the same one
+`lufs-audio/blog-daniel-ramirez-io` and the rest of the `*.daniel-ramirez.io`
+family use. CI builds once, proves the artifact, and force-pushes it to **`site`**.
+Whatever is watching that branch deploys it.
 
-Two ways to create it:
-
-```bash
-# preferred: create by uploading the first verified release
-./scripts/build && ./scripts/package
-npx wrangler@4 pages project create workchain-site --production-branch main
-npx wrangler@4 pages deploy release/site --project-name workchain-site --branch main
+```
+main (source)  --CI: build -> verify -> package-->  site (verified output)  --pull-->  host
 ```
 
-Then add `workchain.lufs.audio` as a custom domain on the project, and confirm the
-deploy with the identity check rather than by eye:
+There is **no provider API call anywhere in this repo**: no `wrangler`, no
+`CLOUDFLARE_API_TOKEN`, no third-party deploy action. `scripts/publish-site` uses
+git and nothing else, authenticated by the workflow's own `GITHUB_TOKEN`. That is
+the whole point — swapping hosts, or running two in parallel, changes nothing here.
+
+### Cloudflare Pages settings
+
+Create the project from the repository and set:
+
+| Setting | Value |
+|---|---|
+| Production branch | `site` |
+| Framework preset | None |
+| Build command | *(empty)* |
+| Build output directory | `/` |
+| Root directory | `/` |
+
+Then add `workchain.lufs.audio` as a custom domain. Nothing else — the branch
+already contains the built site, `_headers`, `_redirects`, `.nojekyll` and
+`build.json`.
+
+Confirm the deploy by identity rather than by eye:
 
 ```bash
-./scripts/smoke --url https://workchain.lufs.audio/ --expect-sha "$(git rev-parse HEAD)"
+curl -s https://workchain.lufs.audio/build.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["source_sha"])'
+git rev-parse origin/main       # the two should agree
 ```
 
-CI needs two repository secrets to publish: `CLOUDFLARE_API_TOKEN` (scoped to
-*Cloudflare Pages: Edit* on this account only) and `CLOUDFLARE_ACCOUNT_ID`.
+### Auditing production without trusting the pipeline
 
-`_headers` and `_redirects` are already inside the artifact — they are generated
-from `site/headers.yaml` and `site/redirects.yaml` by `scripts/deploy-adapter`,
-which `scripts/build` runs. Do not configure headers or redirects in the
-Cloudflare dashboard: a rule that exists only in a dashboard does not survive a
-move, and `scripts/verify` cannot prove it.
+Because `publish-site` is a pure copy, the tree on `site` is byte-identical to the
+tree the verifier proved. So production can be re-audited from scratch:
 
-### Transition alternative: an output branch
+```bash
+git clone --branch site https://github.com/lufs-audio/workchain-site /tmp/live
+python3 scripts/verify /tmp/live          # 27/27, digest matches the release
+```
 
-If Git-integrated Pages is preferred for previews, keep production on the
-artifact and disable automatic production builds, or publish the verified output
-to a deploy branch that the platform pulls. That is the `output-branch` adapter
-from the `hosting-provider-static-deploy` skill; it exists for pull-based hosts
-such as Hostinger and works here too. Direct Upload is cleaner for this repo
-because there is no build to preview.
+`scripts/verify` ignores `.git/`, so a checkout verifies in place. If that passes,
+the bytes a visitor receives are the bytes that were proven — no CI log required.
+
+### Rollback
+
+The `site` branch is disposable build output, so a rollback is a redeploy of a
+known-good build, never a rebuild of old source:
+
+- **Preferred:** Actions → `site-release` → *Run workflow* on the known-good commit.
+  It rebuilds, re-verifies, and force-pushes that artifact to `site`.
+- **Faster:** roll `site` back to its previous commit (`git push -f origin <prev>:site`)
+  and let the host redeploy. The artifact is retained as a CI artifact for 90 days too.
+- Cloudflare Pages also keeps its own deployment history; promoting a previous Pages
+  deployment is a third option, and the fastest of the three.
+
+### Other hosts, unchanged
+
+- **Hostinger and other pull hosts:** point the Git auto-deploy webhook at `site`.
+- **Anything at all:** `git clone --branch site --depth 1` into a docroot.
 
 ### Expect the edge to rewrite bytes
 

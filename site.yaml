@@ -76,6 +76,11 @@ release:
   artifact_name: site.tar.gz
   retain: 20
   provenance: build.json      # served provenance; see website-portability/10
+  # The house output-branch adapter: CI pushes the verified artifact to this
+  # branch and the host subscribes to it. No provider API, no token, no wrangler.
+  # Same convention as blog-daniel-ramirez-io and the rest of the family.
+  publish_branch: site
+  publish_script: ./scripts/publish-site
 
 verification:
   content_probe: /index.html

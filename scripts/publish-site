@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Publish the verified artifact (dist/) to the agnostic `site` branch using ONLY git.
+#
+# This is the house output-branch adapter, ported from
+# lufs-audio/blog-daniel-ramirez-io scripts/publish-site so the two repos behave
+# identically. Deliberately the same env contract, the same branch name, the same
+# force-push semantics — a deploy convention that differs per repo is not a
+# convention.
+#
+# There are ZERO hosting-provider specifics here: no API token, no wrangler, no
+# third-party action. The host subscribes to `site` and deploys whatever lands:
+#   - Cloudflare Pages: Git integration, production branch = site,
+#     build command EMPTY, output directory = "/" (serve the prebuilt files as-is)
+#   - Hostinger and other pull hosts: Git auto-deploy webhook, branch = site
+#   - anything else: `git clone --branch site --depth 1`
+# Switching hosts, or running two in parallel, needs no change to this file.
+#
+# Env:
+#   SITE_BRANCH   target branch (default: site)
+#   REMOTE        push target (default: origin's URL). In CI, pass an authenticated
+#                 URL: https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git
+#   GIT_SHA       source commit (default: current HEAD)
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+SITE_BRANCH="${SITE_BRANCH:-site}"
+REMOTE="${REMOTE:-$(git config --get remote.origin.url)}"
+: "${GIT_SHA:=$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
+
+[ -s dist/index.html ] || {
+  echo "publish-site: dist/index.html missing — run scripts/build first" >&2
+  exit 1
+}
+
+# Nothing unproven reaches the branch a host is watching. build.json is written by
+# scripts/build and its digest is checked by scripts/verify, so its presence means
+# the artifact was stamped; verify having passed is what the pipeline guarantees
+# before this script runs.
+[ -s dist/build.json ] || {
+  echo "publish-site: dist/build.json missing — the artifact was never stamped" >&2
+  exit 1
+}
+published_sha="$(python3 -c 'import json;print(json.load(open("dist/build.json"))["source_sha"])')"
+if [ "$GIT_SHA" != "unknown" ] && [ "$published_sha" != "$GIT_SHA" ]; then
+  echo "publish-site: dist/ was built from ${published_sha}, not ${GIT_SHA}" >&2
+  echo "publish-site: refusing to publish an artifact from a different commit" >&2
+  exit 1
+fi
+
+# Build the branch content in an isolated worktree so we never disturb the checkout.
+tmp="$(mktemp -d)"
+cleanup() { rm -rf "$tmp"; }
+trap cleanup EXIT
+
+# A pure copy. Nothing is added, removed or rewritten here, so the tree the host
+# pulls is byte-identical to the tree scripts/verify proved — which means production
+# can be audited by cloning the branch and running the verifier against it.
+# (.nojekyll is written by scripts/build as adapter output, before the stamp.)
+cp -R dist/. "$tmp"/
+
+cd "$tmp"
+git init -q
+git checkout -q -b "$SITE_BRANCH"
+git add -A
+git -c user.name="${GIT_AUTHOR_NAME:-site-release}" \
+    -c user.email="${GIT_AUTHOR_EMAIL:-site-release@users.noreply.github.com}" \
+    commit -qm "site: build from ${GIT_SHA}"
+
+# Force-push: the `site` branch is disposable build output, never source history.
+git push -f "$REMOTE" "$SITE_BRANCH"
+echo "publish-site: pushed dist/ (${published_sha}) -> ${SITE_BRANCH}"
