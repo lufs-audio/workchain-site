@@ -206,10 +206,12 @@ and the two-origin conformance check.
 
 ## Two links are still provisional
 
-- **Download** points at the GitHub repository. `@lufs/workchain` is not published
-  to npm yet, so the install line reads
-  `npm install -g github:lufs-audio/workchain`, which works against the public
-  repo today. When the npm release lands, both flip to the package page and
-  `npm install -g @lufs/workchain`.
+- **Download** points at the GitHub repository. The package is not published to npm
+  yet, so the install line reads `npm install -g github:lufs-audio/workchain`,
+  which works against the public repo today (verified end to end, not assumed).
+  When the release lands, both flip to the package page and
+  `npm install -g @lufs-audio/workchain` — note the scope: the package was renamed
+  from `@lufs/workchain` to **`@lufs-audio/workchain`** in the engine repo, so any
+  copy quoting the old name is wrong.
 - **Documentation** points at `workchain/tree/main/docs` until a docs site
   exists.
