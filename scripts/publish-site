@@ -43,6 +43,12 @@ REMOTE="${REMOTE:-$(git config --get remote.origin.url)}"
   exit 1
 }
 published_sha="$(python3 -c 'import json;print(json.load(open("dist/build.json"))["source_sha"])')"
+dirty="$(python3 -c 'import json;print(json.load(open("dist/build.json")).get("source_dirty", False))')"
+if [ "$dirty" = "True" ]; then
+  echo "publish-site: dist/ was built from a dirty worktree — it is not ${published_sha}" >&2
+  echo "publish-site: commit your changes, re-run scripts/build, and try again" >&2
+  exit 1
+fi
 if [ "$GIT_SHA" != "unknown" ] && [ "$published_sha" != "$GIT_SHA" ]; then
   echo "publish-site: dist/ was built from ${published_sha}, not ${GIT_SHA}" >&2
   echo "publish-site: refusing to publish an artifact from a different commit" >&2

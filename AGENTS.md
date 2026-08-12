@@ -102,6 +102,11 @@ branch. Same output-branch adapter as `blog-daniel-ramirez-io` and the other
 `wrangler`, no deploy token, no third-party deploy action. If a host needs
 something new, it goes in `deploy/adapters/`, not in the release path.
 
+`scripts/build` records `source_dirty` in the stamp, and both `scripts/verify
+--expect-sha` and `scripts/publish-site` refuse an artifact built from a dirty
+worktree — a stamp that names a commit while the tree carries uncommitted edits is
+a provenance lie. Local iteration without `--expect-sha` is unaffected.
+
 `scripts/publish-site` is a pure copy of `dist/`, deliberately: the tree on `site`
 is byte-identical to the tree the verifier proved, so production can be re-audited
 with `git clone --branch site` + `scripts/verify <checkout>`. Anything that adds,

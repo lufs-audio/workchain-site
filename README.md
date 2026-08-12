@@ -210,6 +210,16 @@ main (source)  --build -> verify -> package-->  site (verified output)  --pull--
 - **Serverful lane:** `Containerfile` + `compose.yaml` copy the same verified
   artifact into an unprivileged nginx image, deployed by digest.
 
+Publishing by hand needs no workflow at all — the pipeline just automates it:
+
+```bash
+python3 scripts/precheck && python3 scripts/build && python3 scripts/verify
+GIT_SHA="$(git rev-parse HEAD)" bash scripts/publish-site
+```
+
+Both the release verify and `publish-site` refuse an artifact built from a dirty
+worktree, so what lands on `site` is always exactly a commit.
+
 Production can be audited without trusting the pipeline, because `publish-site` is
 a pure copy:
 

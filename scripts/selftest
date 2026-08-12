@@ -233,6 +233,25 @@ def main() -> int:
         if not ok:
             failures.append("an unknown contract assertion did not fail closed")
 
+    # a release build must refuse an artifact from a dirty worktree: the stamp names
+    # a commit, and uncommitted edits mean the artifact is not that commit
+    with tempfile.TemporaryDirectory() as tmp:
+        fixture = pathlib.Path(tmp) / "dist"
+        shutil.copytree(dist, fixture)
+        stamp = json.loads((fixture / "build.json").read_text())
+        stamp["source_dirty"] = True
+        (fixture / "build.json").write_text(json.dumps(stamp, indent=2) + "\n")
+        done = subprocess.run(
+            VERIFY + [str(fixture), "--expect-sha", stamp["source_sha"],
+                      "--json", str(pathlib.Path(tmp) / "v.json")],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        data = json.loads((pathlib.Path(tmp) / "v.json").read_text())
+        ok = done.returncode != 0 and "build_provenance" in failed_ids(data)
+        print(f"  {'ok  ' if ok else 'FAIL'} rejects: a release built from a dirty worktree")
+        if not ok:
+            failures.append("a dirty-worktree release was not rejected")
+
     # metamorphic: the same source built twice is the same artifact. Only the
     # stamp's timestamp may differ, which is why the digest excludes build.json.
     first = json.loads((dist / "build.json").read_text())["artifact_digest"]
