@@ -1,0 +1,11 @@
+# Every route the artifact is expected to answer. Kept in step with
+# site.yaml routes.required, which is what scripts/verify enforces.
+/
+/404.html
+/robots.txt
+/sitemap.xml
+/build.json
+/assets/engine.js
+/assets/fonts.css
+/assets/favicon.svg
+/assets/vh-workchain-ring.svg

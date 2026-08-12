@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Prove the gate can fail.
+
+A verifier nobody has watched reject anything is a decoration. Every check that
+guards a real constraint gets a fixture that breaks that constraint, and the test
+asserts the verifier fails *for that reason* — not merely that it exited non-zero
+for some other reason.
+
+Also cross-checks scripts/lib/manifest.py against PyYAML when PyYAML happens to
+be importable, so the hand-rolled YAML subset is proven equivalent on the file
+that matters rather than assumed. Skipped, loudly, when PyYAML is absent.
+
+Usage: scripts/selftest
+"""
+from __future__ import annotations
+
+import base64
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+import manifest  # noqa: E402
+
+VERIFY = [sys.executable, str(ROOT / "scripts" / "verify")]
+
+
+def run_verify(dist: pathlib.Path) -> tuple[int, dict]:
+    report = dist.parent / "verification.json"
+    done = subprocess.run(
+        VERIFY + [str(dist), "--json", str(report)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    data = json.loads(report.read_text()) if report.is_file() else {"checks": []}
+    return done.returncode, data
+
+
+def failed_ids(report: dict) -> set[str]:
+    return {c["id"] for c in report["checks"] if c["status"] != "passed"}
+
+
+# ── fixtures: each breaks exactly one constraint ──────────────────────────────
+
+def break_mask_parity(dist: pathlib.Path) -> None:
+    """Swap the inlined mask for a different PNG: the mark would silently change."""
+    html = (dist / "index.html").read_text()
+    other = base64.b64encode(
+        bytes.fromhex(
+            "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4"
+            "890000000a49444154789c6300010000050001"
+            "0d0a2db40000000049454e44ae426082"
+        )
+    ).decode()
+    html = re.sub(r"data:image/png;base64,[A-Za-z0-9+/=]+", f"data:image/png;base64,{other}", html)
+    (dist / "index.html").write_text(html)
+
+
+def break_external_mask(dist: pathlib.Path) -> None:
+    """Reference the mask as a file instead of inlining it: canvas taints over file://."""
+    html = (dist / "index.html").read_text()
+    html = re.sub(r"data:image/png;base64,[A-Za-z0-9+/=]+", "assets/logo-outline-mask.png", html)
+    (dist / "index.html").write_text(html)
+
+
+def break_font_to_third_party(dist: pathlib.Path) -> None:
+    """Point the hero face back at Google Fonts."""
+    css = (dist / "assets" / "fonts.css").read_text()
+    css = re.sub(
+        r"url\(data:font/woff2;base64,[A-Za-z0-9+/=]+\)",
+        "url(https://fonts.gstatic.com/s/spacemono/v17/whatever.woff2)",
+        css, count=1,
+    )
+    (dist / "assets" / "fonts.css").write_text(css)
+
+
+def break_font_gate(dist: pathlib.Path) -> None:
+    """Remove the readiness gate: the face could silently become a fallback."""
+    html = (dist / "index.html").read_text().replace("document.fonts.load", "void 0 && 0")
+    (dist / "index.html").write_text(html)
+
+
+def break_font_parity(dist: pathlib.Path) -> None:
+    """Hand-edit the generated CSS so it no longer matches src/fonts/."""
+    css = (dist / "assets" / "fonts.css").read_text()
+    css = re.sub(r"(url\(data:font/woff2;base64,)[A-Za-z0-9+/=]{40}", r"\1" + "A" * 40, css, count=1)
+    (dist / "assets" / "fonts.css").write_text(css)
+
+
+def break_relative_paths(dist: pathlib.Path) -> None:
+    """Make an asset root-absolute: breaks the site under a subpath."""
+    html = (dist / "index.html").read_text().replace('src="assets/engine.js"', 'src="/assets/engine.js"')
+    (dist / "index.html").write_text(html)
+
+
+def break_seal_payload(dist: pathlib.Path) -> None:
+    """Drop the trailing slash the seal's digest is bound to."""
+    html = (dist / "index.html").read_text().replace(
+        "https://workchain.lufs.audio/", "https://workchain.lufs.audio"
+    )
+    (dist / "index.html").write_text(html)
+
+
+def break_provenance(dist: pathlib.Path) -> None:
+    """Tamper with the artifact after stamping: the digest must catch it."""
+    (dist / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+
+
+def break_provenance_placeholder(dist: pathlib.Path) -> None:
+    """A stamp that guesses is worse than no stamp."""
+    stamp = json.loads((dist / "build.json").read_text())
+    stamp["source_sha"] = "unknown"
+    (dist / "build.json").write_text(json.dumps(stamp, indent=2) + "\n")
+
+
+def break_missing_route(dist: pathlib.Path) -> None:
+    (dist / "404.html").unlink()
+
+
+def break_dead_link(dist: pathlib.Path) -> None:
+    (dist / "assets" / "engine.js").unlink()
+
+
+def break_secret(dist: pathlib.Path) -> None:
+    (dist / "leak.json").write_text('{"api_key": "not-a-real-key-but-shaped-like-one"}')
+    # keep it a declared-route-neutral extra file
+
+
+def break_source_leak(dist: pathlib.Path) -> None:
+    shutil.copy2(ROOT / "src" / "fonts" / "spacemono-400.woff2.b64",
+                 dist / "assets" / "spacemono-400.woff2.b64")
+
+
+def break_broken_png(dist: pathlib.Path) -> None:
+    """A .png that is actually base64 text — the defect this repo shipped with."""
+    (dist / "assets" / "not-really.png").write_text(
+        base64.b64encode((dist / "assets" / "favicon.svg").read_bytes()).decode()
+    )
+
+
+def break_adapter_drift(dist: pathlib.Path) -> None:
+    (dist / "_headers").write_text("/*\n  X-Hand-Edited: yes\n")
+
+
+def break_unknown_contract_key(dist: pathlib.Path) -> None:
+    """A site.yaml assertion this verifier does not implement must not pass quietly."""
+    raise NotImplementedError  # handled separately: it needs a modified manifest
+
+
+FIXTURES = [
+    ("mask swapped for another PNG", break_mask_parity, "mask_parity"),
+    ("mask referenced as a file", break_external_mask, "mask_inlined"),
+    ("hero face fetched from Google", break_font_to_third_party, "fonts_self_contained"),
+    ("font readiness gate removed", break_font_gate, "hero_font_gate"),
+    ("generated fonts.css hand-edited", break_font_parity, "fonts_parity"),
+    ("asset path made root-absolute", break_relative_paths, "relative_internal_paths"),
+    ("seal payload loses its slash", break_seal_payload, "seal_payload_matches_canonical"),
+    ("artifact tampered after stamping", break_provenance, "build_provenance"),
+    ("provenance stamp says 'unknown'", break_provenance_placeholder, "build_provenance"),
+    ("declared route deleted", break_missing_route, "required_routes"),
+    ("referenced script deleted", break_dead_link, "local_refs_resolve"),
+    ("credential-shaped string in the artifact", break_secret, "secret_scan"),
+    ("font source leaked into the artifact", break_source_leak, "no_source_in_artifact"),
+    ("PNG that is not a PNG", break_broken_png, "declared_media_decodes"),
+    ("generated _headers hand-edited", break_adapter_drift, "adapter_output_matches_manifests"),
+]
+
+
+def main() -> int:
+    site = manifest.load(ROOT / "site.yaml")
+    dist = ROOT / site["build"]["output_dir"]
+    if not dist.is_dir():
+        print("selftest: no artifact — run scripts/build first", file=sys.stderr)
+        return 2
+
+    failures = []
+
+    # the honest baseline: the real artifact must pass
+    code, report = run_verify(dist)
+    print(f"  {'ok  ' if code == 0 else 'FAIL'} baseline: the shipped artifact verifies")
+    if code != 0:
+        failures.append(f"baseline artifact does not verify: {sorted(failed_ids(report))}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        for label, mutate, expect in FIXTURES:
+            work = pathlib.Path(tmp) / re.sub(r"\W+", "-", label)
+            work.mkdir(parents=True)
+            fixture = work / "dist"
+            shutil.copytree(dist, fixture)
+            # the adapter files are not in the artifact by default; the drift
+            # fixture needs one present to be able to drift
+            if expect == "adapter_output_matches_manifests":
+                subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "deploy-adapter"),
+                     "cloudflare-pages", "--into", str(fixture)],
+                    cwd=ROOT, capture_output=True, check=True,
+                )
+            mutate(fixture)
+            code, report = run_verify(fixture)
+            bad = failed_ids(report)
+            ok = code != 0 and expect in bad
+            print(f"  {'ok  ' if ok else 'FAIL'} rejects: {label}  -> {sorted(bad) or 'nothing'}")
+            if not ok:
+                failures.append(
+                    f"{label}: expected {expect} to fail, got exit {code} and {sorted(bad)}"
+                )
+
+        # an unimplemented assertion in site.yaml must fail closed
+        work = pathlib.Path(tmp) / "unknown-assertion"
+        work.mkdir()
+        bogus = work / "site.yaml"
+        text = (ROOT / "site.yaml").read_text()
+        bogus.write_text(text.replace(
+            "    hero_face: Space Mono",
+            "    hero_face: Space Mono\n    proves_the_mark_is_beautiful: true",
+        ))
+        done = subprocess.run(
+            VERIFY + [str(dist), "--manifest", str(bogus), "--json", str(work / "v.json")],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        data = json.loads((work / "v.json").read_text())
+        ok = done.returncode != 0 and "contract_fully_understood" in failed_ids(data)
+        print(f"  {'ok  ' if ok else 'FAIL'} rejects: an assertion the verifier cannot check")
+        if not ok:
+            failures.append("an unknown contract assertion did not fail closed")
+
+    # metamorphic: the same source built twice is the same artifact. Only the
+    # stamp's timestamp may differ, which is why the digest excludes build.json.
+    first = json.loads((dist / "build.json").read_text())["artifact_digest"]
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build")], cwd=ROOT, capture_output=True)
+    second = json.loads((dist / "build.json").read_text())["artifact_digest"]
+    ok = first == second
+    print(f"  {'ok  ' if ok else 'FAIL'} a second build of the same source has the same digest")
+    if not ok:
+        failures.append(f"build is not repeatable: {first} then {second}")
+
+    # the YAML subset, cross-checked against a real parser when one is available
+    try:
+        import yaml  # noqa: PLC0415
+    except ImportError:
+        print("  skip  manifest loader vs PyYAML (PyYAML not installed)")
+    else:
+        mine = manifest.load(ROOT / "site.yaml")
+        theirs = yaml.safe_load((ROOT / "site.yaml").read_text())
+        ok = mine == theirs
+        print(f"  {'ok  ' if ok else 'FAIL'} manifest loader agrees with PyYAML on site.yaml")
+        if not ok:
+            failures.append("the manifest loader disagrees with PyYAML")
+        for name in ("headers.yaml", "redirects.yaml", "external-origins.yaml"):
+            path = ROOT / "site" / name
+            ok = manifest.load(path) == yaml.safe_load(path.read_text())
+            print(f"  {'ok  ' if ok else 'FAIL'} manifest loader agrees with PyYAML on site/{name}")
+            if not ok:
+                failures.append(f"the manifest loader disagrees with PyYAML on {name}")
+
+    # and it must refuse what it cannot represent, rather than guessing
+    for bad_doc, why in [
+        ("a: &anchor 1\nb: *anchor\n", "anchors"),
+        ("a: {inline: map}\n", "flow mappings"),
+        ("a:\n\t- tabbed\n", "tabs"),
+        ("a: 1\na: 2\n", "duplicate keys"),
+    ]:
+        try:
+            manifest.loads(bad_doc)
+        except manifest.ManifestError:
+            print(f"  ok   manifest loader refuses {why}")
+        else:
+            print(f"  FAIL manifest loader silently accepted {why}")
+            failures.append(f"the manifest loader accepted {why}")
+
+    # rebuild so the working tree is left with a clean artifact
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "build")], cwd=ROOT, capture_output=True)
+
+    if failures:
+        print(f"selftest: FAILED — {len(failures)} problem(s)", file=sys.stderr)
+        for line in failures:
+            print(f"    {line}", file=sys.stderr)
+        return 1
+    print(f"selftest: PASSED — baseline verifies, {len(FIXTURES) + 1} fixtures rejected")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

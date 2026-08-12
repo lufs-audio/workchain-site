@@ -1,0 +1,9 @@
+# LUFS Workchain — https://workchain.lufs.audio/
+# This file is the source of policy. A provider (Cloudflare's managed robots.txt)
+# may prepend its own block at the edge and serve this verbatim underneath; audit
+# the two semantically per RFC 9309 rather than by byte comparison.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://workchain.lufs.audio/sitemap.xml

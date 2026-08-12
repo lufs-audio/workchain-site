@@ -1,0 +1,95 @@
+# LUFS website-portability manifest — the target-independent source of truth.
+# See danialrami/agent-knowledge docs/infra/website-portability/01-portability-contract.
+# Everything a host needs to serve this site is declared here; no hosting
+# platform's dashboard is the only record of any of it.
+schema_version: 1
+site_id: workchain-site
+canonical_url: https://workchain.lufs.audio/
+
+source:
+  repository: lufs-audio/workchain-site
+  production_ref: main
+
+build:
+  command: ./scripts/build
+  output_dir: dist
+  # Tier A, pure static. "No build" is a build mode: the artifact is a declared
+  # copy plus a provenance stamp. There is no bundler, no framework, no install.
+  mode: copy
+  toolchain:
+    python: "3.9+"          # scripts only — nothing here reaches the browser
+  lockfiles: []
+  # Generated files. The source of truth is `from`; the generator is the only
+  # thing that writes `path`, and scripts/verify proves the two still agree.
+  generated:
+    - path: assets/fonts.css
+      from: src/fonts
+      command: ./scripts/gen-fonts
+  # Exactly what enters the artifact. Nothing else does, so a new directory
+  # cannot silently fail to deploy and a source file cannot silently ship.
+  publish:
+    - index.html
+    - 404.html
+    - robots.txt
+    - sitemap.xml
+    - assets
+
+runtime:
+  kind: static
+  index: index.html
+  error_document: 404.html
+  spa_fallback: false
+  max_asset_bytes: 26214400   # 25 MiB — the lowest active host's per-asset cap
+
+routes:
+  required:
+    - /
+    - /404.html
+    - /robots.txt
+    - /sitemap.xml
+    - /build.json
+    - /assets/engine.js
+    - /assets/fonts.css
+    - /assets/favicon.svg
+    - /assets/vh-workchain-ring.svg
+
+# No cross-origin subresource is fetched at load. The fonts used to come from
+# Google Fonts; they are now self-hosted, so this list is deliberately empty and
+# the verifier fails closed if any subresource origin appears.
+external_origins: []
+
+# Anchors the page links to. Nothing is fetched from these when the page loads;
+# they are listed so a link audit has a declared expectation to check against.
+outbound_links:
+  - https://github.com/lufs-audio/workchain
+  - https://github.com/lufs-audio/workchain/tree/main/docs
+  - https://github.com/lufs-audio/workchain/issues
+  - https://lufs.audio
+
+domains:
+  - workchain.lufs.audio
+
+release:
+  artifact_name: site.tar.gz
+  retain: 20
+  provenance: build.json      # served provenance; see website-portability/10
+
+verification:
+  content_probe: /index.html
+  smoke_timeout_seconds: 10
+  # Site-specific post-conditions. These are the five constraints the site was
+  # handed over with, turned into machine checks so they cannot rot quietly.
+  contract:
+    # 1. the hero face must be self-hosted and never silently fall back
+    hero_face: Space Mono
+    fonts_css: assets/fonts.css
+    fonts_manifest: src/fonts/faces.json
+    hero_font_gate: true
+    # 2. the mark's mask stays inlined as a data URI, and matches its source
+    inline_mask: true
+    mask_source: src/mask/logo-outline-mask.png.b64
+    # 3. every internal reference stays relative, so a subpath works
+    relative_paths_only: true
+    # 4. the footer seal is bound to the canonical URL, trailing slash included
+    seal: assets/vh-workchain-ring.svg
+    seal_payload: https://workchain.lufs.audio/

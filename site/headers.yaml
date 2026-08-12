@@ -1,0 +1,32 @@
+# Neutral header intent. Authoritative: the Cloudflare `_headers` file, the nginx
+# config in deploy/nginx and the Caddyfile in deploy/caddy are all rendered from
+# or written against this. See website-portability/01.
+headers:
+  # HTML is mutable and rewritten in place on every release, so it must never be
+  # cached immutably (RFC 8246 immutable is only correct for versioned URLs).
+  - path: /*.html
+    values:
+      Cache-Control: no-cache
+      X-Content-Type-Options: nosniff
+      Referrer-Policy: strict-origin-when-cross-origin
+      X-Frame-Options: DENY
+      Permissions-Policy: geolocation=(), camera=(), microphone=()
+      # The page has no cross-origin subresources: fonts, the mask and the seal
+      # are all local or inlined. 'unsafe-inline' is required because the styles
+      # and the hero bootstrap are inline in the document by design (the site has
+      # to render from a plain checkout, so there is no hashing build step).
+      Content-Security-Policy: "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+  # build.json is the served provenance stamp: it must always be the current one.
+  - path: /build.json
+    values:
+      Cache-Control: no-cache
+      X-Content-Type-Options: nosniff
+
+  # Filenames under /assets are not content-hashed — they are overwritten in
+  # place by a release — so they get a short freshness window and revalidation,
+  # never year-long immutable caching.
+  - path: /assets/*
+    values:
+      Cache-Control: public, max-age=3600, must-revalidate
+      X-Content-Type-Options: nosniff

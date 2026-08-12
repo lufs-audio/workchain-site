@@ -1,0 +1,26 @@
+# Single-host runtime adapter. The image is referenced by immutable digest, so a
+# rollback is `SITE_IMAGE=<known-good digest> docker compose up -d --no-deps web`
+# and not a rebuild of old source — rebuilding is not a rollback.
+name: workchain-site
+
+services:
+  web:
+    image: ${SITE_IMAGE:?Set SITE_IMAGE to an immutable image digest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SITE_PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+      - /var/cache/nginx:rw,noexec,nosuid,size=16m
+      - /var/run:rw,noexec,nosuid,size=1m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

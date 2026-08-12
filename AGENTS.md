@@ -1,0 +1,88 @@
+# AGENTS.md — workchain-site
+
+The project site for LUFS Workchain. Zero-build static HTML, host-neutral output,
+canonical `https://workchain.lufs.audio/`.
+
+**If this file and a memory disagree, this file wins.**
+
+## The rule that matters
+
+`./scripts/verify` is the definition of done. "It renders" is not the same claim
+as "it is correct", and this repo is the landing page for an engine whose whole
+argument is that exiting zero proves nothing. Do not merge a change that has not
+been through the gate:
+
+```bash
+python3 scripts/build && python3 scripts/verify &&
+python3 scripts/smoke && python3 scripts/selftest
+```
+
+(Files committed through the GitHub API land non-executable, so the scripts are
+invoked through `python3` here and in CI. `chmod +x scripts/*` once if you prefer
+`./scripts/build`.)
+
+`scripts/selftest` exists so the verifier itself stays honest: it breaks the
+artifact sixteen different ways and asserts the verifier rejects each one *for the
+right reason*. If you add a check, add its fixture.
+
+## Design constraints the verifier enforces
+
+Do not work around these. If one genuinely has to change, change it deliberately
+and update both `site.yaml` and the check.
+
+1. **The hero face must be Space Mono, really loaded.** The canvas measures and
+   draws glyphs in it; a fallback has different advance widths and the mark's
+   density shifts. Faces are self-hosted and inlined in `assets/fonts.css`
+   (generated — see below), and the page gates its first real paint on
+   availability, recording `data-hero-font` on `<html>`.
+2. **The mask stays an inlined data URI.** An externally referenced image taints
+   the canvas over `file://` and `getImageData` throws.
+   `src/mask/logo-outline-mask.png.b64` is the committed source; the verifier proves
+   the inlined payload matches it exactly and decodes to a real PNG.
+3. **Every internal reference stays relative.** No leading `/`, so the site works
+   under a subpath as well as at a domain root.
+4. **The footer seal is a real `lufs-vh` mark bound to the canonical URL** — with
+   the trailing slash, which is load-bearing. If the canonical URL changes, the
+   mark must be **re-rendered** from the new payload by its author. Never edit the
+   SVG, never hand-draw a substitute.
+5. **No third-party requests.** `external_origins` in `site.yaml` is empty and the
+   verifier fails if any subresource origin appears.
+
+## Things that are generated — never hand-edit
+
+| File | Generated from | By |
+|---|---|---|
+| `assets/fonts.css` | `src/fonts/*.woff2.b64` + `faces.json` | `scripts/gen-fonts` |
+| `dist/_headers`, `dist/_redirects` | `site/headers.yaml`, `site/redirects.yaml` | `scripts/deploy-adapter`, run by `scripts/build` |
+| `dist/build.json` | the artifact + the commit | `scripts/build` |
+| `dist/`, `release/` | everything above | `scripts/build`, `scripts/package` |
+
+The verifier re-derives each of these and fails closed on drift, so hand-editing
+generated output does not get you a green build — it gets you a specific error.
+
+## Working here
+
+- Branch off `main`; never push straight to it. Open a PR and merge when
+  `mergeable_state` is `clean`.
+- Zero-build is a feature. If a change seems to need a bundler, a framework or an
+  npm install, say so and argue for it — do not add one quietly.
+- `site.yaml` is the source of truth for what ships. A new top-level file only
+  reaches the artifact if it is listed under `build.publish`.
+- Adding a `verification.contract` assertion the verifier does not implement is a
+  hard failure by design. Implement it or do not declare it.
+- CI YAML lives in `ci/` because the cloud GitHub App has no `workflow` scope. It
+  is placed into `.github/workflows` by the webhookd `place-workflows` handler, and
+  it must satisfy that handler's contract: `runs-on: [self-hosted, lufs]`, no
+  python setup action (no arm64 prebuild for the Pis), every `uses:` SHA-pinned,
+  secrets only via `${{ secrets.* }}`.
+- The fleet is private-repos-only. **If this repo is ever made public, move the
+  workflow to GitHub-hosted runners first** — a fork PR would otherwise run on our
+  hardware.
+
+## Related
+
+- `danialrami/agent-knowledge` → `docs/infra/website-portability/` — the contract
+  this repo implements (pages 01, 02, 03, 08, 10 are the load-bearing ones).
+- `lufs-audio/visual-process` → `references/workchain-site-hero/` — the hero's
+  process, banked with a runnable recipe.
+- `lufs-audio/visual-hashes` — the CLI that renders and attests the footer seal.

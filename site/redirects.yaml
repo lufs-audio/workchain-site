@@ -1,0 +1,13 @@
+# Neutral redirect intent. A single-page site needs none today; canonical host
+# and scheme redirects belong to the edge/DNS layer, not the artifact.
+#
+# Add rules here — never straight into a platform `_redirects` file — and run
+# scripts/deploy-adapter to regenerate the adapter output. scripts/verify fails
+# closed if the two disagree.
+#
+#   redirects:
+#     - from: /old-path
+#       to: /new-path
+#       status: 301
+#       preserve_query: true
+redirects: []
