@@ -1,0 +1,46 @@
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/
+
+# the site is zero-build, but tooling may appear later
+node_modules/
+.npm
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# build / deploy output
+dist/
+build/
+.output/
+.cache/
+.parcel-cache/
+.wrangler/
+.vercel/
+.netlify/
+
+# env + secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# working files
+*.log
+tmp/
+.tmp/
