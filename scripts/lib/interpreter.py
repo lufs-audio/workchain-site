@@ -79,6 +79,77 @@ NEWER_MODULES = {
 BUILTIN_GENERICS = {"list", "dict", "tuple", "set", "frozenset", "type"}
 
 
+class _PreP585:
+    """Stands in for a builtin that cannot be subscripted, as before PEP 585.
+
+    Lifted from the house implementation in `lufs-audio/blog-daniel-ramirez-io`
+    (`scripts/compat-check`), because it catches something a syntax check cannot:
+    `def f() -> tuple[str, int]:` parses on every version but is *evaluated* at
+    def-time, so it raises TypeError below 3.9. Same bug family as the one that
+    broke this repo's CI, caught a different way.
+    """
+
+    def __init__(self, real):
+        self._real = real
+
+    def __getitem__(self, _item):
+        raise TypeError("'type' object is not subscriptable")
+
+    def __call__(self, *args, **kwargs):
+        return self._real(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+
+def check_syntax(text: str, floor: tuple = FLOOR) -> str:
+    """Reject syntax that would not parse at the floor (walrus, match, f-string =)."""
+    try:
+        ast.parse(text, feature_version=floor)
+    except SyntaxError as exc:
+        return "syntax not valid on {}.{}: {} (line {})".format(
+            floor[0], floor[1], exc.msg, exc.lineno
+        )
+    return ""
+
+
+def check_annotation_evaluation(path, floor: tuple = FLOOR) -> str:
+    """Evaluate a module's definitions with builtins that refuse subscripting.
+
+    Only imports, assignments and def/class statements are kept, so annotations
+    are evaluated without running the script's module-level work. A file carrying
+    `from __future__ import annotations` passes trivially — annotations stay
+    strings — which is the point: this fails the moment someone removes that
+    import while still writing `list[str]` in a signature.
+    """
+    if floor >= (3, 9):
+        return ""
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    tree = ast.parse(text)
+    keep = [
+        node for node in tree.body
+        if isinstance(node, (ast.Import, ast.ImportFrom, ast.FunctionDef,
+                             ast.AsyncFunctionDef, ast.ClassDef, ast.Assign))
+    ]
+    module = ast.Module(body=keep, type_ignores=[])
+    ast.fix_missing_locations(module)
+    code = compile(module, str(path), "exec")
+
+    builtins_map = __builtins__ if isinstance(__builtins__, dict) else vars(__builtins__)
+    namespace = {"__name__": "compat_probe", "__file__": str(path)}
+    for name in BUILTIN_GENERICS:
+        namespace[name] = _PreP585(builtins_map[name])
+    try:
+        exec(code, namespace)  # noqa: S102 - evaluating our own definitions on purpose
+    except TypeError as exc:
+        if "not subscriptable" in str(exc):
+            return "evaluates a PEP 585 builtin generic (needs 3.9+): {}".format(exc)
+        return "TypeError while evaluating definitions: {}".format(exc)
+    except Exception as exc:  # noqa: BLE001 - an import that fails here is a real problem
+        return "{} while evaluating definitions: {}".format(type(exc).__name__, exc)
+    return ""
+
+
 def require(floor: tuple = FLOOR, tool: str = None) -> None:
     """Fail immediately, and legibly, on an interpreter below the floor."""
     if sys.version_info[:2] >= floor:
