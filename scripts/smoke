@@ -33,6 +33,10 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
+import interpreter  # noqa: E402
+
+interpreter.require(tool="smoke")
+
 import manifest  # noqa: E402
 
 EXPECTED_TYPE = {

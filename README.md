@@ -45,6 +45,7 @@ ci/site-release.yml               the one gate; placed into .github/workflows
 ## The one gate
 
 ```bash
+python3 scripts/precheck   # is this environment allowed to run the gate at all?
 python3 scripts/build      # copy the declared publish set into dist/, then stamp it
 python3 scripts/verify     # prove the artifact — 27 checks, fail-closed
 python3 scripts/smoke      # serve it and check what a browser actually gets
@@ -55,6 +56,13 @@ python3 scripts/package    # release/ + verification.json + artifact.json + SHA2
 Files committed through the GitHub API land non-executable, which is why these are
 invoked through `python3`. Run `chmod +x scripts/*` once and `./scripts/build`
 works too.
+
+**Interpreter floor: Python 3.7**, declared in `site.yaml` under
+`build.toolchain.python` and enforced by `scripts/precheck` plus a runtime check in
+every entrypoint. No third-party packages are needed — stdlib only, so the gate
+runs on a CI runner, a laptop, or a recovery box with no network. The floor is
+proven by running the whole suite under a real 3.8 and a real 3.9 and confirming
+both produce a byte-identical artifact.
 
 Nothing needs installing: python3 and a shell. `scripts/verify` is where the
 site's constraints live — the hero face, the inlined mask, relative paths, the

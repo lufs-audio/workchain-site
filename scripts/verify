@@ -39,6 +39,10 @@ from urllib.parse import unquote, urlsplit
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
+import interpreter  # noqa: E402
+
+interpreter.require(tool="verify")
+
 import adapters  # noqa: E402
 import manifest  # noqa: E402
 import tree_digest  # noqa: E402
@@ -146,6 +150,19 @@ class Report:
             },
             indent=2,
         ) + "\n"
+
+
+def _display_path(path: pathlib.Path) -> str:
+    """Repo-relative when it is inside the repo, absolute otherwise.
+
+    Written the long way on purpose: Path.is_relative_to is Python 3.9+, and the
+    fleet runner is older. try/relative_to is the portable spelling and works
+    everywhere back to 3.4.
+    """
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
 
 
 def is_local(url: str) -> bool:
@@ -484,7 +501,7 @@ def main() -> int:  # noqa: C901 — one linear gate, read top to bottom
         {
             "site_id": site["site_id"],
             "artifact": {
-                "path": str(dist.relative_to(ROOT) if dist.is_relative_to(ROOT) else dist),
+                "path": _display_path(dist),
                 "tree_sha256": digest, "files": count, "bytes": byte_count,
             },
         }

@@ -17,7 +17,10 @@ build:
   # copy plus a provenance stamp. There is no bundler, no framework, no install.
   mode: copy
   toolchain:
-    python: "3.9+"          # scripts only — nothing here reaches the browser
+    # The floor the tooling promises to run on, enforced by scripts/precheck and
+    # by interpreter.require() in every entrypoint. Proven by running the whole
+    # gate under a real 3.8 and a real 3.9 interpreter, not inferred.
+    python: "3.7"
   lockfiles: []
   # Generated files. The source of truth is `from`; the generator is the only
   # thing that writes `path`, and scripts/verify proves the two still agree.

@@ -29,6 +29,10 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
+import interpreter  # noqa: E402
+
+interpreter.require(tool="build")
+
 import manifest  # noqa: E402
 import tree_digest  # noqa: E402
 
