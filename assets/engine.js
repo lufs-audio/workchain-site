@@ -119,10 +119,13 @@
     opts = opts || {};
     var ctx = canvas.getContext('2d');
     var seed = opts.seed || 909;
-    var P = {
-      waveX: 0.34, waveY: 0.30, ripple: 0.45, speed: 1,
-      cellW: opts.cellW || 8, cellH: opts.cellH || 11
-    };
+    var P = { waveX: 0.34, waveY: 0.30, ripple: 0.45, speed: 1, cellW: 8, cellH: 11 };
+    // Cell size is derived from the stage width to hold a roughly constant
+    // column count. Fixed 8x11 cells on a 350px phone stage give ~43 columns,
+    // and the mark's outline cannot survive that few — it reads as noise. The
+    // aspect ratio (1.375) is preserved so the mark's proportions never change.
+    var TARGET_COLS = opts.targetCols || 132;
+    var CELL_MIN = 4.5, CELL_MAX = 8, CELL_ASPECT = 11 / 8;
     var LOOP = opts.loopSec || 16;
     var dpr = 1, cols = 0, rows = 0, raf = null, running = false, mounted = false;
     var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -143,10 +146,15 @@
       if (!r.width || !r.height) return false;
       canvas.width = Math.floor(r.width * dpr);
       canvas.height = Math.floor(r.height * dpr);
+      st.cssW = r.width; st.cssH = r.height;
+      var cw0 = r.width / TARGET_COLS;
+      P.cellW = Math.max(CELL_MIN, Math.min(CELL_MAX, cw0));
+      P.cellH = P.cellW * CELL_ASPECT;
       cols = Math.max(8, Math.ceil(r.width / P.cellW));
       rows = Math.max(8, Math.ceil(r.height / P.cellH));
       init();
-      ctx.textBaseline = 'top';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
       return true;
     }
 
@@ -157,16 +165,22 @@
       var mx = st.homeX + Math.cos(t * Math.PI * 2 + st.orbitPhase) * st.orbitR;
       var my = st.homeY + Math.sin(t * Math.PI * 2 + st.orbitPhase) * st.orbitR;
       var head = -0.2 + t * 1.4;                       // a scan crosses once per loop
-      var pxAspect = (cols * P.cellW) / (rows * P.cellH);
+      var pxAspect = st.cssW / st.cssH;
       var N = RAMP.length - 1;
 
       ctx.font = (P.cellH * dpr * 0.86) + "px 'Space Mono', ui-monospace, monospace";
 
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
-          var m = sampleMask(x / cols, y / rows, pxAspect, 0.94, cols, rows);
+          // Sample at the cell's CENTRE in canvas-pixel space, not in grid
+          // space. cols/rows are ceil()-ed, so the grid overshoots the canvas;
+          // centring the mark in the grid pushed it ~19px low, which read as
+          // more padding above the mark than below it.
+          var m = sampleMask(((x + 0.5) * P.cellW) / st.cssW,
+                             ((y + 0.5) * P.cellH) / st.cssH,
+                             pxAspect, 0.94, cols, rows);
           if (m <= 0.004) continue;
-          var u = x / cols;
+          var u = ((x + 0.5) * P.cellW) / st.cssW;
           var bump = Math.exp(-Math.pow((u - head) / 0.16, 2));
           var shape = Math.min(1, m * 1.9) * (1.0 + 0.8 * bump);
 
@@ -187,7 +201,7 @@
           if (idx === N) { ctx.fillStyle = PAL.accent; ctx.globalAlpha = 0.95; }
           else if (idx >= N - 4) { ctx.fillStyle = PAL.lead; ctx.globalAlpha = 0.9; }
           else { ctx.fillStyle = PAL.ink; ctx.globalAlpha = 0.07 + 0.3 * (idx / RAMP.length); }
-          ctx.fillText(chr, x * cw, y * ch);
+          ctx.fillText(chr, x * cw + cw / 2, y * ch + ch / 2);
         }
       }
       ctx.globalAlpha = 1;
