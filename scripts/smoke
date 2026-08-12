@@ -80,6 +80,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default=None, help="base URL to test instead of the local artifact")
     ap.add_argument("--expect-sha", default=None, help="commit build.json must report")
+    ap.add_argument(
+        "--check-install", action="store_true",
+        help="ask the registry whether the advertised package actually resolves",
+    )
     args = ap.parse_args()
 
     site = manifest.load(ROOT / "site.yaml")
@@ -120,6 +124,41 @@ def main() -> int:
             if args.expect_sha and sha != args.expect_sha:
                 failures.append(f"origin serves {sha} but the release is {args.expect_sha}")
                 print(f"  FAIL served commit {sha[:12]} != expected {args.expect_sha[:12]}")
+
+    # Opt-in, and deliberately not part of the release gate: it needs the network and
+    # it asks a question about the world rather than about the artifact. But the page
+    # tells people to run a command, and a command that 404s is a broken promise —
+    # so the question is worth being able to ask in one line.
+    if args.check_install:
+        install = site.get("install") or {}
+        package = install.get("package")
+        if not package:
+            print("smoke: site.yaml declares no install.package", file=sys.stderr)
+            return 2
+        registry = (install.get("registry") or "https://registry.npmjs.org").rstrip("/")
+        url = registry + "/" + package.replace("/", "%2F")
+        status, _, _ = fetch(url, timeout)
+        resolves = status == 200
+        claimed = bool(install.get("published"))
+        print(f"  {'ok  ' if resolves else 'FAIL'} {package} -> HTTP {status} "
+              f"({'resolves' if resolves else 'not published'})")
+        print(f"  info registry: {registry}")
+        print(f"  info site.yaml claims published: {claimed}")
+        if claimed and not resolves:
+            print(
+                f"smoke: the page advertises `{install.get('command')}` and site.yaml "
+                f"claims it is published, but the registry returns {status}. A visitor "
+                "running that command gets E404.",
+                file=sys.stderr,
+            )
+            return 1
+        if resolves and not claimed:
+            print("  note  it IS published now — set install.published: true in site.yaml")
+        if not resolves and not claimed:
+            print("  note  not published yet, and site.yaml says so — consistent, "
+                  "but the advertised command errors for a visitor today")
+        if not args.url:
+            return 0
 
     if args.url:
         print(f"smoke: {args.url}")

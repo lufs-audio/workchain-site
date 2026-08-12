@@ -147,6 +147,20 @@ def break_broken_png(dist: pathlib.Path) -> None:
     )
 
 
+def break_install_scope(dist: pathlib.Path) -> None:
+    """Advertise the old package scope — the drift that actually happened."""
+    html = (dist / "index.html").read_text()
+    html = html.replace("@lufs-audio/workchain", "@lufs/workchain")
+    (dist / "index.html").write_text(html)
+
+
+def break_install_not_global(dist: pathlib.Path) -> None:
+    """Drop -g from the advertised command: no `workchain` lands on PATH."""
+    html = (dist / "index.html").read_text()
+    html = html.replace("npm install -g @lufs-audio/workchain", "npm install @lufs-audio/workchain")
+    (dist / "index.html").write_text(html)
+
+
 def break_adapter_drift(dist: pathlib.Path) -> None:
     (dist / "_headers").write_text("/*\n  X-Hand-Edited: yes\n")
 
@@ -172,6 +186,8 @@ FIXTURES = [
     ("font source leaked into the artifact", break_source_leak, "no_source_in_artifact"),
     ("PNG that is not a PNG", break_broken_png, "declared_media_decodes"),
     ("generated _headers hand-edited", break_adapter_drift, "adapter_output_matches_manifests"),
+    ("page advertises the old package scope", break_install_scope, "advertised_install_matches_manifest"),
+    ("advertised install drops -g", break_install_not_global, "advertised_install_matches_manifest"),
 ]
 
 

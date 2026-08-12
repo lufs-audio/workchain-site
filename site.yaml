@@ -61,6 +61,20 @@ routes:
 # the verifier fails closed if any subresource origin appears.
 external_origins: []
 
+# What the page tells a visitor to run. Declared here so the advertised command and
+# the package it names cannot drift apart — the scope silently changed from
+# @lufs/workchain to @lufs-audio/workchain once already, and the page kept the old
+# name. scripts/verify checks the command in index.html against this; the optional
+# `scripts/smoke --check-install` asks the registry whether the package resolves.
+install:
+  package: "@lufs-audio/workchain"
+  command: npm install -g @lufs-audio/workchain
+  registry: https://registry.npmjs.org
+  # Flip to true when the first version is published. Kept honest on purpose:
+  # `scripts/smoke --check-install` fails while this claims published but the
+  # registry 404s, so the page cannot quietly advertise a command that errors.
+  published: false
+
 # Anchors the page links to. Nothing is fetched from these when the page loads;
 # they are listed so a link audit has a declared expectation to check against.
 outbound_links:
