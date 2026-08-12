@@ -1,0 +1,114 @@
+# One gate: build once, verify fail-closed, publish the verified artifact.
+#
+# PLACEMENT: this file lives in ci/ because the cloud GitHub App has no `workflow`
+# scope and cannot write .github/workflows. Place it with the webhookd
+# `place-workflows` handler (contract-gated, over SSH) or copy it by hand.
+#
+# The runners are the self-hosted `lufs` fleet, which is private-repos-only.
+# workchain-site is private today. If it is ever made public, this workflow must
+# move to GitHub-hosted runners first — a fork PR on a public repo would
+# otherwise execute on our hardware.
+name: site-release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-verify:
+    runs-on: [self-hosted, lufs]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      # jobs run as root in an ephemeral container, so no sudo; and the python
+      # setup action is banned on the fleet (no arm64 prebuild for the Pis)
+      - name: Install python3
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3 ca-certificates
+          fi
+          python3 --version
+
+      # the generated font CSS must already match its sources in the commit
+      - name: Check generated files are current
+        run: python3 scripts/gen-fonts --check
+
+      - name: Build once
+        run: python3 scripts/build
+
+      - name: Verify the artifact, fail closed
+        run: python3 scripts/verify --expect-sha "${GITHUB_SHA}"
+
+      - name: Serve it and check what a browser gets
+        run: python3 scripts/smoke
+
+      - name: Prove the verifier can still fail
+        run: python3 scripts/selftest
+
+      - name: Package the release
+        run: python3 scripts/package
+
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: site-release-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-pages:
+    # production consumes the artifact that was verified above — it is never
+    # rebuilt by the host
+    needs: build-verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, lufs]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: site-release-${{ github.sha }}
+          path: release
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+
+      - name: Install python3
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3 ca-certificates
+          fi
+
+      - name: Confirm the artifact still verifies after transit
+        run: python3 scripts/verify release/site --expect-sha "${GITHUB_SHA}"
+
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 pages deploy release/site \
+            --project-name workchain-site \
+            --branch main \
+            --commit-hash "${GITHUB_SHA}"
+
+      # a green pipeline and a stale origin look identical from the outside;
+      # this is the difference
+      - name: Prove the origin is serving this commit
+        run: python3 scripts/smoke --url https://workchain.lufs.audio/ --expect-sha "${GITHUB_SHA}"
