@@ -187,22 +187,50 @@ Host-neutral static output, per the `website-portability` doc suite in
 `agent-knowledge`. `site.yaml` declares everything a host needs; no hosting
 dashboard is the only record of any of it.
 
-- **Primary managed edge:** Cloudflare Pages, Direct Upload of the *verified*
-  `release/site` — the platform never rebuilds the source. Create the project in
-  Direct Upload mode; Cloudflare cannot convert a Git-integrated project later.
-- **Serverful lane:** `Containerfile` + `compose.yaml` copy the same verified
-  artifact into an unprivileged nginx image, deployed by digest. A rollback
-  reactivates a known-good digest — rebuilding old source is not a rollback.
+CI builds once on push to `main`, proves the artifact, and force-pushes it to the
+**`site` branch**. The host watches that branch. This is the same output-branch
+adapter the rest of the family uses (`blog-daniel-ramirez-io` and the other
+`*.daniel-ramirez.io` sites), and there is **no provider API in this repo** — no
+`wrangler`, no Cloudflare token, no third-party deploy action. `scripts/publish-site`
+uses git and the workflow's own `GITHUB_TOKEN`.
+
+```
+main (source)  --build -> verify -> package-->  site (verified output)  --pull-->  host
+```
+
+- **Cloudflare Pages:** production branch `site`, framework preset None, build
+  command empty, output directory `/`. Nothing to build — the branch is the build.
 - **Headers and redirects** are declared in `site/headers.yaml` and
-  `site/redirects.yaml`. The Cloudflare `_headers` / `_redirects` files are
-  *generated* from them by `scripts/deploy-adapter` (which `scripts/build` runs),
-  and the verifier fails if the generated output has been hand-edited.
+  `site/redirects.yaml`. The `_headers`, `_redirects` and `.nojekyll` files are
+  *generated* from them during the build, before the artifact is stamped, so what
+  the host pulls is byte-identical to what the verifier proved.
 - **`robots.txt` stays in this repo** even where Cloudflare prepends a managed
   block at the edge: ours is served verbatim underneath, and it is what moves to
   the next host. Audit it semantically per RFC 9309, not by comparing bytes.
+- **Serverful lane:** `Containerfile` + `compose.yaml` copy the same verified
+  artifact into an unprivileged nginx image, deployed by digest.
 
-`deploy/adapters/README.md` has the exact commands, the Pages secrets required,
-and the two-origin conformance check.
+Publishing by hand needs no workflow at all — the pipeline just automates it:
+
+```bash
+python3 scripts/precheck && python3 scripts/build && python3 scripts/verify
+GIT_SHA="$(git rev-parse HEAD)" bash scripts/publish-site
+```
+
+Both the release verify and `publish-site` refuse an artifact built from a dirty
+worktree, so what lands on `site` is always exactly a commit.
+
+Production can be audited without trusting the pipeline, because `publish-site` is
+a pure copy:
+
+```bash
+git clone --branch site https://github.com/lufs-audio/workchain-site /tmp/live
+python3 scripts/verify /tmp/live       # 27/27, digest matches the release
+curl -s https://workchain.lufs.audio/build.json   # which commit is live
+```
+
+`deploy/adapters/README.md` has the exact settings, the rollback paths, and the
+two-origin conformance check.
 
 ## Two links are still provisional
 

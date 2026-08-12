@@ -246,6 +246,11 @@ def main() -> int:  # noqa: C901 — one linear gate, read top to bottom
                     problems.append(f"file_count {stamp.get('file_count')} != {count}")
                 if args.expect_sha and sha != args.expect_sha:
                     problems.append(f"source_sha {sha} != expected {args.expect_sha}")
+                if args.expect_sha and stamp.get("source_dirty"):
+                    problems.append(
+                        "built from a dirty worktree, so the artifact is not the commit "
+                        "the stamp names"
+                    )
                 rep.add(
                     "build_provenance", not problems,
                     source_sha=sha, file_count=count, problems=problems or None,

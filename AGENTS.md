@@ -68,7 +68,7 @@ and update both `site.yaml` and the check.
 | File | Generated from | By |
 |---|---|---|
 | `assets/fonts.css` | `src/fonts/*.woff2.b64` + `faces.json` | `scripts/gen-fonts` |
-| `dist/_headers`, `dist/_redirects` | `site/headers.yaml`, `site/redirects.yaml` | `scripts/deploy-adapter`, run by `scripts/build` |
+| `dist/_headers`, `dist/_redirects`, `dist/.nojekyll` | `site/headers.yaml`, `site/redirects.yaml` | `scripts/deploy-adapter`, run by `scripts/build` |
 | `dist/build.json` | the artifact + the commit | `scripts/build` |
 | `dist/`, `release/` | everything above | `scripts/build`, `scripts/package` |
 
@@ -93,6 +93,24 @@ generated output does not get you a green build — it gets you a specific error
 - The fleet is private-repos-only. **If this repo is ever made public, move the
   workflow to GitHub-hosted runners first** — a fork PR would otherwise run on our
   hardware.
+
+## Deploying
+
+CI pushes the verified artifact to the **`site` branch**; the host watches that
+branch. Same output-branch adapter as `blog-daniel-ramirez-io` and the other
+`*.daniel-ramirez.io` sites. **Do not add a provider API call to this repo** — no
+`wrangler`, no deploy token, no third-party deploy action. If a host needs
+something new, it goes in `deploy/adapters/`, not in the release path.
+
+`scripts/build` records `source_dirty` in the stamp, and both `scripts/verify
+--expect-sha` and `scripts/publish-site` refuse an artifact built from a dirty
+worktree — a stamp that names a commit while the tree carries uncommitted edits is
+a provenance lie. Local iteration without `--expect-sha` is unaffected.
+
+`scripts/publish-site` is a pure copy of `dist/`, deliberately: the tree on `site`
+is byte-identical to the tree the verifier proved, so production can be re-audited
+with `git clone --branch site` + `scripts/verify <checkout>`. Anything that adds,
+strips or rewrites a file at publish time breaks that property — don't.
 
 ## Related
 

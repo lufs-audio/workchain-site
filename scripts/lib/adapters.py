@@ -98,9 +98,18 @@ def render_pages_redirects(rules: list[dict]) -> str:
     return "".join(out)
 
 
-def render_all(site_dir: pathlib.Path) -> dict[str, str]:
-    """Adapter file name -> content, for the managed-static (Pages) target."""
+def render_all(site_dir: pathlib.Path) -> dict:
+    """Adapter file name -> content, for the managed-static target.
+
+    `.nojekyll` is adapter output too, and it is load-bearing rather than
+    decorative: the artifact carries `_headers` and `_redirects` at its root, and a
+    Jekyll pass on a static host drops underscore-prefixed paths — silently
+    removing every security and caching header. It is written during the build, so
+    the tree a host pulls from the `site` branch is byte-identical to the tree the
+    verifier proved.
+    """
     return {
         "_headers": render_pages_headers(load_headers(site_dir)),
         "_redirects": render_pages_redirects(load_redirects(site_dir)),
+        ".nojekyll": "",
     }

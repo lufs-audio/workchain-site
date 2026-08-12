@@ -76,6 +76,31 @@ def main() -> int:
         detail="an API newer than the floor will die on the oldest supported runner",
     )
 
+    # The two techniques from the house gate in blog-daniel-ramirez-io
+    # (scripts/compat-check). They catch what the denylist cannot: syntax that
+    # would not parse at the floor, and annotations that are *evaluated* at
+    # def-time. Neither catches a method call, which is why all three run.
+    syntax_bad = {}
+    for path in scripts:
+        err = interpreter.check_syntax(path.read_text(encoding="utf-8"), interpreter.FLOOR)
+        if err:
+            syntax_bad[path.name] = err
+    add(
+        "scripts_parse_at_floor", not syntax_bad, problems=syntax_bad or None,
+        detail="walrus, match and friends parse here but not on the floor interpreter",
+    )
+
+    annot_bad = {}
+    for path in scripts:
+        err = interpreter.check_annotation_evaluation(path, interpreter.FLOOR)
+        if err:
+            annot_bad[path.name] = err
+    add(
+        "annotations_safe_at_floor", not annot_bad, problems=annot_bad or None,
+        detail="a builtin generic in a signature is evaluated at def-time unless "
+               "the module carries `from __future__ import annotations`",
+    )
+
     # a new entrypoint must not be able to skip the runtime gate
     ungated = []
     for name in ENTRYPOINTS:
