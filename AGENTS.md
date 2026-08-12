@@ -60,7 +60,13 @@ and update both `site.yaml` and the check.
    the trailing slash, which is load-bearing. If the canonical URL changes, the
    mark must be **re-rendered** from the new payload by its author. Never edit the
    SVG, never hand-draw a substitute.
-5. **No third-party requests.** `external_origins` in `site.yaml` is empty and the
+5. **The advertised install command is declared in `site.yaml`**, not only written
+   into the page. Change `install.package` / `install.command` there and in
+   `index.html` together; the verifier fails if they disagree, if the page drops
+   `-g` from a CLI install, or if the command is missing from the page. Flip
+   `install.published` when the npm release lands, and check it with
+   `scripts/smoke --check-install`.
+6. **No third-party requests.** `external_origins` in `site.yaml` is empty and the
    verifier fails if any subresource origin appears.
 
 ## Things that are generated — never hand-edit

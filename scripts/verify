@@ -471,6 +471,26 @@ def main() -> int:  # noqa: C901 — one linear gate, read top to bottom
                    "new payload by its author, never edited or hand-drawn",
         )
 
+    # the advertised install command must name the declared package
+    install = site.get("install") or {}
+    if install:
+        package = install.get("package", "")
+        command = install.get("command", "")
+        problems = []
+        if package and package not in command:
+            problems.append(f"declared command {command!r} does not name package {package!r}")
+        if command and command not in html:
+            problems.append("index.html does not advertise the declared command")
+        # a bare `npm install <pkg>` for a CLI leaves no binary on PATH
+        if command.startswith("npm install") and " -g " not in command and "npx" not in command:
+            problems.append("a CLI install without -g puts no `workchain` on PATH")
+        rep.add(
+            "advertised_install_matches_manifest", not problems,
+            package=package, problems=problems or None,
+            detail="the page's install command and site.yaml must name the same package; "
+                   "the scope changed once already and the page kept the old name",
+        )
+
     # canonical link element agrees with the manifest
     canon_tag = re.search(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"', html)
     rep.add(

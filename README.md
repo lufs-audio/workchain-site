@@ -232,14 +232,28 @@ curl -s https://workchain.lufs.audio/build.json   # which commit is live
 `deploy/adapters/README.md` has the exact settings, the rollback paths, and the
 two-origin conformance check.
 
-## Two links are still provisional
+## The install command is declared, not just written
 
-- **Download** points at the GitHub repository. The package is not published to npm
-  yet, so the install line reads `npm install -g github:lufs-audio/workchain`,
-  which works against the public repo today (verified end to end, not assumed).
-  When the release lands, both flip to the package page and
-  `npm install -g @lufs-audio/workchain` — note the scope: the package was renamed
-  from `@lufs/workchain` to **`@lufs-audio/workchain`** in the engine repo, so any
-  copy quoting the old name is wrong.
-- **Documentation** points at `workchain/tree/main/docs` until a docs site
-  exists.
+`site.yaml` holds `install.package`, `install.command` and `install.published`, and
+`scripts/verify` checks that the command on the page names the declared package —
+because the scope silently changed from `@lufs/workchain` to `@lufs-audio/workchain`
+once already and the page kept the old name. It also rejects a CLI install without
+`-g`, which would leave no `workchain` on `PATH`.
+
+`install.published` is `false` until the first npm release. Ask the registry whether
+the advertised command actually works:
+
+```bash
+python3 scripts/smoke --check-install
+```
+
+That is opt-in and not part of the release gate — it needs the network and asks a
+question about the world rather than about the artifact. But it fails loudly if
+`published: true` while the registry 404s, so the page cannot quietly advertise a
+command that errors.
+
+## The header
+
+Logo only. No nav links — the calls to action live in the hero, and the footer
+carries the full set (Download, Documentation, GitHub, Issues, lufs.audio), so
+nothing on the page is unreachable.
