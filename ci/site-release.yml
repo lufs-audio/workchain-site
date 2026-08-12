@@ -40,7 +40,14 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends python3 ca-certificates
           fi
-          python3 --version
+          # -VV, not --version: the build line matters when a runner image drifts
+          python3 -VV
+
+      # FIRST: does this environment meet the contract the scripts declare? A
+      # version below the floor stops here with one sentence, rather than as an
+      # AttributeError from the middle of a verification run.
+      - name: Precheck the environment
+        run: python3 scripts/precheck
 
       # the generated font CSS must already match its sources in the commit
       - name: Check generated files are current
@@ -68,6 +75,49 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  # The failure that made this job exist: the gate passed on the author's
+  # interpreter and died on the runner's. One environment proving itself is not
+  # portability, so the second architecture on the fleet builds the same commit
+  # and its artifact digest must match, bit for bit.
+  parity-arm64:
+    needs: build-verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, ARM64]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Install python3
+        run: |
+          set -euo pipefail
+          if ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3 ca-certificates
+          fi
+          python3 -VV
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: site-release-${{ github.sha }}
+          path: reference
+
+      - name: Precheck the environment
+        run: python3 scripts/precheck
+
+      - name: Build and verify on this architecture
+        run: |
+          set -euo pipefail
+          python3 scripts/build
+          python3 scripts/verify --expect-sha "${GITHUB_SHA}"
+
+      - name: The two architectures must agree on the artifact
+        run: |
+          set -euo pipefail
+          here="$(python3 -c 'import json;print(json.load(open("dist/build.json"))["artifact_digest"])')"
+          there="$(python3 -c 'import json;print(json.load(open("reference/site/build.json"))["artifact_digest"])')"
+          echo "arm64: $here"
+          echo "x64:   $there"
+          test "$here" = "$there"
+
   publish-pages:
     # production consumes the artifact that was verified above — it is never
     # rebuilt by the host
@@ -93,6 +143,9 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends python3 ca-certificates
           fi
+
+      - name: Precheck the environment
+        run: python3 scripts/precheck
 
       - name: Confirm the artifact still verifies after transit
         run: python3 scripts/verify release/site --expect-sha "${GITHUB_SHA}"

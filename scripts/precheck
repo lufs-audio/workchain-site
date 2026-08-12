@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Check the environment before anything trusts it. Runs first, fails loudest.
+
+Three questions, in order:
+
+1. Is this interpreter at or above the declared floor? A version below it must
+   stop here with one clear sentence, not surface as an AttributeError halfway
+   through a verification run.
+2. Does the floor the code enforces match the floor site.yaml advertises? One
+   source of truth, checked rather than assumed.
+3. Do this repo's own scripts stay inside the floor — and does every entrypoint
+   actually call the runtime check, so a new script cannot skip the gate?
+
+Usage: scripts/precheck [--json report.json]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+import interpreter  # noqa: E402
+
+interpreter.require(tool="precheck")
+
+import manifest  # noqa: E402
+
+#: Every script a human or CI invokes directly. Each must gate its interpreter.
+ENTRYPOINTS = ["build", "verify", "package", "smoke", "selftest", "deploy-adapter",
+               "gen-fonts", "precheck"]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--json", dest="json_out", default=None)
+    args = ap.parse_args()
+
+    checks = []
+
+    def add(check_id, ok, **detail):
+        checks.append({"id": check_id, "status": "passed" if ok else "failed", **detail})
+        return ok
+
+    found = ".".join(str(p) for p in sys.version_info[:3])
+    floor = ".".join(str(p) for p in interpreter.FLOOR)
+    add("interpreter_meets_floor", True, found=found, floor=floor, executable=sys.executable)
+
+    # the manifest and the code must agree on the floor
+    site = manifest.load(ROOT / "site.yaml")
+    declared = str((site["build"].get("toolchain") or {}).get("python", "")).strip()
+    add(
+        "declared_floor_matches_code",
+        declared.rstrip("+") == floor,
+        declared=declared, code=floor,
+        detail="site.yaml build.toolchain.python must equal interpreter.FLOOR",
+    )
+
+    # this repo's own scripts must stay inside the floor
+    scripts = sorted(
+        p for p in (ROOT / "scripts").rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+        and (p.suffix == ".py" or p.name in ENTRYPOINTS)
+    )
+    problems = interpreter.scan(scripts, interpreter.FLOOR)
+    add(
+        "scripts_within_floor",
+        not problems,
+        scanned=len(scripts),
+        problems={
+            pathlib.Path(k).name: v for k, v in problems.items()
+        } or None,
+        detail="an API newer than the floor will die on the oldest supported runner",
+    )
+
+    # a new entrypoint must not be able to skip the runtime gate
+    ungated = []
+    for name in ENTRYPOINTS:
+        path = ROOT / "scripts" / name
+        if not path.is_file():
+            ungated.append(name + " (missing)")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "interpreter.require(" not in text:
+            ungated.append(name)
+    add(
+        "entrypoints_gated", not ungated, ungated=ungated or None,
+        detail="every entrypoint must call interpreter.require() before doing work",
+    )
+
+    failed = [c for c in checks if c["status"] != "passed"]
+    for check in checks:
+        mark = "ok  " if check["status"] == "passed" else "FAIL"
+        extra = {k: v for k, v in check.items()
+                 if k not in {"id", "status", "detail"} and v is not None}
+        print(f"  {mark} {check['id']}" + (f"  {extra}" if extra else ""))
+
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(
+            json.dumps(
+                {"schema_version": 1,
+                 "status": "failed" if failed else "passed",
+                 "interpreter": {"found": found, "floor": floor},
+                 "checks": checks},
+                indent=2,
+            ) + "\n",
+            encoding="utf-8",
+        )
+
+    if failed:
+        print(f"precheck: FAILED — {len(failed)} problem(s)", file=sys.stderr)
+        for check in failed:
+            if check.get("detail"):
+                print(f"    {check['id']}: {check['detail']}", file=sys.stderr)
+        return 1
+    print(f"precheck: PASSED — python {found} (floor {floor}), "
+          f"{len(scripts)} scripts within the floor, {len(ENTRYPOINTS)} entrypoints gated")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

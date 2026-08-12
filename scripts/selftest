@@ -26,6 +26,10 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts" / "lib"))
 
+import interpreter  # noqa: E402
+
+interpreter.require(tool="selftest")
+
 import manifest  # noqa: E402
 
 VERIFY = [sys.executable, str(ROOT / "scripts" / "verify")]
@@ -238,6 +242,55 @@ def main() -> int:
     print(f"  {'ok  ' if ok else 'FAIL'} a second build of the same source has the same digest")
     if not ok:
         failures.append(f"build is not repeatable: {first} then {second}")
+
+    # the interpreter gate, which exists because scripts/verify shipped a 3.9-only
+    # call and died on the runner. These fixtures are the regression tests for it.
+    import interpreter as interp  # noqa: PLC0415
+
+    BUG = "def f(p, root):\n    return p.is_relative_to(root)\n"
+    hits = interp.scan_source(BUG, (3, 7))
+    ok = any(h["what"] == ".is_relative_to()" and h["requires"] == "3.9" for h in hits)
+    print(f"  {'ok  ' if ok else 'FAIL'} interpreter scan catches the bug that shipped (.is_relative_to)")
+    if not ok:
+        failures.append("the interpreter scan no longer catches Path.is_relative_to")
+
+    EXCUSED = "def f(p, root):\n    return p.is_relative_to(root)  # interpreter-ok: guarded\n"
+    ok = not interp.scan_source(EXCUSED, (3, 7))
+    print(f"  {'ok  ' if ok else 'FAIL'} interpreter scan honours a documented opt-out")
+    if not ok:
+        failures.append("the interpreter opt-out comment is not honoured")
+
+    ok = not interp.scan_source(BUG, (3, 9))
+    print(f"  {'ok  ' if ok else 'FAIL'} interpreter scan is quiet when the floor allows it")
+    if not ok:
+        failures.append("the interpreter scan flags APIs the floor permits")
+
+    for snippet, want, label in [
+        ("while (n := 1):\n    break\n", "3.8", "walrus"),
+        ("import zoneinfo\n", "3.9", "a module newer than the floor"),
+        ("def f(a, /, b):\n    return a\n", "3.8", "positional-only parameters"),
+    ]:
+        hits = interp.scan_source(snippet, (3, 7))
+        ok = any(h["requires"] == want for h in hits)
+        print(f"  {'ok  ' if ok else 'FAIL'} interpreter scan catches {label}")
+        if not ok:
+            failures.append(f"the interpreter scan misses {label}")
+
+    # require() must refuse an interpreter below the floor, and say so legibly
+    probe = pathlib.Path(tempfile.gettempdir()) / "lufs-interp-probe.py"
+    probe.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'scripts' / 'lib')!r})\n"
+        "import interpreter\n"
+        "interpreter.require((99, 0), tool='probe')\n"
+        "print('should not reach here')\n"
+    )
+    done = subprocess.run([sys.executable, str(probe)], capture_output=True, text=True)
+    ok = done.returncode == 3 and "needs Python 99.0 or newer" in done.stderr
+    print(f"  {'ok  ' if ok else 'FAIL'} require() refuses an interpreter below the floor")
+    if not ok:
+        failures.append(f"require() did not fail cleanly: exit {done.returncode} {done.stderr[:120]!r}")
+    probe.unlink(missing_ok=False) if probe.exists() else None
 
     # the YAML subset, cross-checked against a real parser when one is available
     try:

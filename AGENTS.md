@@ -13,13 +13,28 @@ argument is that exiting zero proves nothing. Do not merge a change that has not
 been through the gate:
 
 ```bash
-python3 scripts/build && python3 scripts/verify &&
+python3 scripts/precheck && python3 scripts/build && python3 scripts/verify &&
 python3 scripts/smoke && python3 scripts/selftest
 ```
 
 (Files committed through the GitHub API land non-executable, so the scripts are
 invoked through `python3` here and in CI. `chmod +x scripts/*` once if you prefer
 `./scripts/build`.)
+
+`scripts/precheck` runs first because the gate was once broken by the *environment*
+rather than the artifact: `scripts/verify` shipped a `Path.is_relative_to` call
+(3.9+) and died on an older runner. The interpreter floor is declared in
+`site.yaml` under `build.toolchain.python`, enforced at runtime by
+`interpreter.require()` in every entrypoint, and enforced statically by a scan over
+this repo's own scripts. **Python 3.7 is the floor** — proven by running the whole
+suite under a real 3.8 and a real 3.9 and confirming both produce a byte-identical
+artifact, not inferred from a tool.
+
+If you need an API newer than the floor, either raise the floor deliberately (both
+`site.yaml` and `interpreter.FLOOR`, then re-prove on the floor interpreter) or mark
+the line `# interpreter-ok: <reason>`. The scan is a denylist, not a proof — it
+knows the traps that have actually bitten us. `vermin` reads the shipped bug as
+3.7-compatible, so do not treat a third-party tool as the gate either.
 
 `scripts/selftest` exists so the verifier itself stays honest: it breaks the
 artifact sixteen different ways and asserts the verifier rejects each one *for the

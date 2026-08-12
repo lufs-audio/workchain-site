@@ -20,6 +20,12 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+import interpreter  # noqa: E402
+
+interpreter.require(tool="gen-fonts")
+
 SRC = ROOT / "src" / "fonts"
 OUT = ROOT / "assets" / "fonts.css"
 MANIFEST = SRC / "faces.json"
