@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>404 — LUFS Workchain</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+:root{
+  --teal:#78BEBA; --rust:#D35233; --gold:#E7B225; --blue:#2069af;
+  --ground:#111214; --ink:#EDEDE7;
+  --muted:rgba(237,237,231,.62); --faint:rgba(237,237,231,.38);
+  --hair:rgba(237,237,231,.12);
+  --dsp:'Host Grotesk',system-ui,sans-serif;
+  --body:'Public Sans',system-ui,sans-serif;
+  --mono:'Space Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--ground);color:var(--ink);
+  font-family:var(--body);font-weight:300;line-height:1.6;display:flex;
+  flex-direction:column;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+.mk{display:flex;align-items:center;flex:none}
+.mk i{width:9px;height:9px;border-radius:1.5px;display:block}
+.mk s{width:8px;height:1.4px;background:rgba(237,237,231,.42);display:block}
+.mk i:nth-of-type(1){background:var(--gold)} .mk i:nth-of-type(2){background:var(--teal)}
+.mk i:nth-of-type(3){background:var(--blue)} .mk i:nth-of-type(4){background:var(--rust)}
+.logo{display:inline-flex;align-items:center;gap:13px;text-decoration:none;font-family:var(--dsp);
+  font-weight:800;letter-spacing:-.03em;font-size:1.05rem;white-space:nowrap}
+.logo em{font-style:normal;color:var(--teal)}
+nav.top{padding:20px clamp(20px,5vw,64px);width:100%;max-width:1360px;margin:0 auto}
+main{flex:1;display:flex;align-items:center;padding:clamp(32px,10vh,120px) clamp(20px,5vw,64px)}
+.wrap{max-width:1360px;margin:0 auto;width:100%}
+.code{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--faint);margin:0 0 18px}
+h1{font-family:var(--dsp);font-weight:800;letter-spacing:-.03em;line-height:1.04;margin:0;
+  font-size:clamp(1.7rem,4vw,2.9rem);max-width:24ch}
+.shell{margin-top:30px;border:1px solid var(--hair);border-radius:10px;background:rgba(0,0,0,.42);
+  font-family:var(--mono);font-size:.78rem;color:var(--muted);padding:14px 16px;
+  display:inline-block;max-width:100%;overflow-x:auto;white-space:nowrap}
+.shell b{color:var(--teal);font-weight:400}
+.lk{margin-top:34px;display:flex;gap:26px;flex-wrap:wrap;font-family:var(--mono);font-size:.7rem;
+  letter-spacing:.14em;text-transform:uppercase}
+.lk a{color:var(--muted);text-decoration:none}
+.lk a:hover{color:var(--teal)}
+</style>
+</head>
+<body>
+<nav class="top">
+  <a class="logo" href="./">
+    <span class="mk" aria-hidden="true"><i></i><s></s><i></i><s></s><i></i><s></s><i></i></span>
+    <span>lufs<em>.</em>workchain</span>
+  </a>
+</nav>
+<main>
+  <div class="wrap">
+    <p class="code">404 · no such path</p>
+    <h1>That route isn’t in the chain.</h1>
+    <p class="shell"><b>$</b> workchain validate all --json <b>#</b> exit 1: unresolved step</p>
+    <div class="lk">
+      <a href="./">Home</a>
+      <a href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
+      <a href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Repository ↗</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>

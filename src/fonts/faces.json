@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "subset": "latin",
+  "source": "Google Fonts css2 API, latin subset",
+  "faces": [
+    {
+      "family": "Host Grotesk",
+      "style": "normal",
+      "weight": "800",
+      "file": "hostgrotesk-800.woff2.b64",
+      "unicode_range": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+      "note": "display face - h1 and the wordmark"
+    },
+    {
+      "family": "Public Sans",
+      "style": "normal",
+      "weight": "300 500",
+      "file": "publicsans-var.woff2.b64",
+      "unicode_range": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+      "note": "body face - variable weight axis covers 300-500"
+    },
+    {
+      "family": "Space Mono",
+      "style": "normal",
+      "weight": "400",
+      "file": "spacemono-400.woff2.b64",
+      "unicode_range": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+      "note": "LOAD-BEARING: the hero canvas measures and draws glyphs in this face"
+    },
+    {
+      "family": "Space Mono",
+      "style": "normal",
+      "weight": "700",
+      "file": "spacemono-700.woff2.b64",
+      "unicode_range": "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+      "note": "mono at 700 - buttons"
+    }
+  ],
+  "encoding": "base64 of the woff2 bytes, one line",
+  "encoding_note": "The sources are committed base64-encoded because the agent tooling that maintains this repo can only commit UTF-8 text. Decoded, each file is the byte-identical woff2 from the Google Fonts latin subset; scripts/gen-fonts verifies the wOF2 signature on every read, so a corrupted payload fails rather than shipping."
+}

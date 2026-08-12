@@ -9,9 +9,12 @@
 <meta property="og:title" content="LUFS Workchain">
 <meta property="og:description" content="An audio processing runbook for sound designers and their agents.">
 <meta property="og:type" content="website">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700;800&family=Public+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<meta property="og:url" content="https://workchain.lufs.audio/">
+<link rel="canonical" href="https://workchain.lufs.audio/">
+<!-- Self-hosted faces, generated from src/fonts/ by scripts/gen-fonts. The page
+     makes no third-party requests: the hero canvas measures and draws glyphs in
+     Space Mono, and a face that arrives late — or never — changes the mark. -->
+<link rel="stylesheet" href="assets/fonts.css">
 <style>
 :root{
   --teal:#78BEBA; --rust:#D35233; --gold:#E7B225; --blue:#2069af;
@@ -105,7 +108,14 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
   nav.top .lk{gap:14px;font-size:.62rem;letter-spacing:.08em}
   .cta{justify-content:center}
   .btn{padding:13px 18px;font-size:.7rem;letter-spacing:.1em}
-  .cpy{font-size:.72rem;padding:12px 52px 12px 13px}
+  /* The install command is long enough on a phone that it would scroll under an
+     absolutely-positioned copy button, so the button leaves the overlay and sits
+     under the command instead. Nothing overlaps, and the command still scrolls. */
+  .cpy{font-size:.72rem;padding:12px 13px;flex-direction:column;align-items:stretch;
+    gap:9px;white-space:normal;overflow-x:visible;word-break:break-all}
+  .cpy::before{position:absolute;left:13px;top:12px}
+  .cpy>span{display:block;padding-left:16px}
+  .cpy button{position:static;transform:none;align-self:flex-end}
 }
 @media(max-width:380px){
   .logo span:last-child{display:none}   /* the mark alone still reads */
@@ -115,13 +125,13 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
 <body>
 
 <nav class="top">
-  <a class="logo" href="/">
+  <a class="logo" href="./">
     <span class="mk" aria-hidden="true"><i></i><s></s><i></i><s></s><i></i><s></s><i></i></span>
     <span>lufs<em>.</em>workchain</span>
   </a>
   <div class="lk">
     <a href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
-    <a href="https://www.npmjs.com/package/@lufs/workchain" target="_blank" rel="noopener noreferrer">Download</a>
+    <a href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Download</a>
   </div>
 </nav>
 
@@ -135,10 +145,10 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
     <div style="text-align:center;margin-top:clamp(40px,7vh,72px)">
       <h1 style="font-size:clamp(1.9rem,4.2vw,3.2rem);max-width:26ch;margin:0 auto">An audio processing runbook for sound designers and their agents.</h1>
       <div class="cta" style="justify-content:center;margin-top:34px">
-        <a class="btn" href="https://www.npmjs.com/package/@lufs/workchain" target="_blank" rel="noopener noreferrer">Download</a>
+        <a class="btn" href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Download</a>
         <a class="btn ghost" href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
       </div>
-      <div style="margin-top:26px"><span class="cpy">npm install -g @lufs/workchain<button type="button" data-cpy="npm install -g @lufs/workchain">copy</button></span></div>
+      <div style="margin-top:26px"><span class="cpy"><span>npm install -g github:lufs-audio/workchain</span><button type="button" data-cpy="npm install -g github:lufs-audio/workchain">copy</button></span></div>
       <p style="font-family:var(--mono);margin-top:22px;font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)">
         apache-2.0 · node 18+
       </p>
@@ -149,14 +159,14 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
 <footer>
   <div class="foot">
     <div>
-      <a class="logo" href="/">
+      <a class="logo" href="./">
         <span class="mk" aria-hidden="true"><i></i><s></s><i></i><s></s><i></i><s></s><i></i></span>
         <span>lufs<em>.</em>workchain</span>
       </a>
     </div>
     <div class="fcol">
       <h5>Product</h5>
-      <a href="https://www.npmjs.com/package/@lufs/workchain" target="_blank" rel="noopener noreferrer">Download</a>
+      <a href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Download</a>
       <a href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
     </div>
     <div class="fcol">
@@ -234,6 +244,28 @@ document.addEventListener('click', function (e) {
   });
   WorkchainHero.loadMask(MASK, function () { hero.redraw(); });
   hero.mount();
+
+  /* The hero measures and draws glyphs in Space Mono. A fallback face has
+     different advance widths and stem weights, so the mark's density and
+     proportions shift — it still renders, but it isn't the same image. The
+     face is self-hosted and inlined in assets/fonts.css, so it cannot fail to
+     a third party, but it is still decoded asynchronously: redraw once it is
+     genuinely available, and record which face actually rendered so that a
+     regression is observable instead of silent.
+
+     Read it from the console or a smoke test:
+       document.documentElement.dataset.heroFont  // "space-mono" | "fallback" */
+  var HERO_FACE = '400 16px "Space Mono"', PROBE = 'ULFS#=+o·';
+  function record(state) { document.documentElement.setAttribute('data-hero-font', state); }
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load(HERO_FACE, PROBE).then(function () {
+      var ok = document.fonts.check(HERO_FACE, PROBE);
+      record(ok ? 'space-mono' : 'fallback');
+      hero.redraw();
+    }, function () { record('fallback'); });
+  } else {
+    record('unsupported');   /* no CSS Font Loading API — the paint still happens */
+  }
 })();
 </script>
 </body>

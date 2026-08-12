@@ -1,0 +1,8 @@
+# Ingress adapter for a VPS or homelab origin. If the edge already terminates TLS
+# — as exe.dev does — point its proxy straight at the container instead and do not
+# run a second certificate automation layer.
+workchain.lufs.audio {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+	log
+}

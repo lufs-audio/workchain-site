@@ -1,0 +1,12 @@
+# Cross-origin dependencies of the served artifact.
+#
+# There are none. The page loads no third-party subresource: the three type
+# families are self-hosted and inlined in assets/fonts.css, the hero mask is a
+# data URI inside index.html, and the verification seal is a local SVG. That is
+# the whole point — a site that cannot render without someone else's CDN is not
+# portable, and the hero's fidelity depends on Space Mono actually arriving.
+#
+# scripts/verify fails closed if any subresource origin appears in the artifact
+# that is not declared here. Anchors are separate: they are declared in
+# site.yaml under `outbound_links`, because a link is not a dependency.
+external_origins: []

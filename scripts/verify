@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""Prove the artifact. Exit 0 only when every declared assertion passed.
+
+This is the gate that makes "the build worked" mean something. It runs the
+generic portability checks from website-portability/01 and /10 — index exists and
+parses, every local reference resolves, nothing escapes the artifact root, no
+secret material, no asset over the host's cap, every required route present,
+served provenance self-verifies — and then the site-specific post-conditions
+declared under `verification.contract` in site.yaml.
+
+Those post-conditions are the five constraints this site was handed over with,
+turned into machine checks:
+
+  1. the hero face is self-hosted, inlined, and gated on real availability;
+  2. the mark's mask stays an inlined data URI and matches its committed source;
+  3. every internal reference stays relative, so a subpath still works;
+  4. the footer seal's payload is exactly the canonical URL, trailing slash and all;
+  5. plus: no cross-origin subresource, and no source file in the artifact.
+
+A constraint that lives only in a handover note decays. A constraint the verifier
+enforces cannot. An unknown key under `contract` is an error, not a shrug —
+silent downgrade is the same lie the engine exists to remove.
+
+Usage: scripts/verify [dist] [--manifest site.yaml] [--json verification.json]
+                      [--expect-sha <commit>]
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import pathlib
+import re
+import struct
+import sys
+from html.parser import HTMLParser
+from urllib.parse import unquote, urlsplit
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+import adapters  # noqa: E402
+import manifest  # noqa: E402
+import tree_digest  # noqa: E402
+
+SUBRESOURCE = {
+    ("script", "src"), ("img", "src"), ("img", "srcset"), ("source", "src"),
+    ("source", "srcset"), ("video", "src"), ("audio", "src"), ("track", "src"),
+    ("iframe", "src"), ("embed", "src"), ("object", "data"),
+}
+NAVIGATIONAL = {("a", "href"), ("area", "href"), ("form", "action")}
+
+SECRET_PATTERNS = [
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "private key block"),
+    (r"AKIA[0-9A-Z]{16}", "AWS access key id"),
+    (r"gh[pousr]_[A-Za-z0-9]{20,}", "GitHub token"),
+    (r"sk-[A-Za-z0-9]{32,}", "API secret key"),
+    (r"xox[baprs]-[A-Za-z0-9-]{10,}", "Slack token"),
+    # `api_key: "..."`, `"api_key": "..."`, `SECRET = '...'` — quoted or not
+    (r"(?i)\b(api[_-]?key|secret|password|passwd|access[_-]?token)['\"]?\s*[:=]\s*['\"][^'\"]{8,}", "credential assignment"),
+]
+
+TEXT_SUFFIXES = {".html", ".css", ".js", ".mjs", ".json", ".txt", ".xml", ".svg", ".webmanifest"}
+PLATFORM_ONLY = {".htaccess", "vercel.json", "netlify.toml", "firebase.json", "now.json"}
+SOURCE_LEAK_SUFFIXES = {".woff2", ".b64", ".md", ".yaml", ".yml", ".py", ".sh", ".map"}
+
+
+class Refs(HTMLParser):
+    """Collect references, keeping subresources and navigation apart."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.sub: list[tuple[str, str]] = []      # (context, url)
+        self.nav: list[tuple[str, str]] = []
+        self.meta: list[tuple[str, str]] = []
+        self.in_style = False
+        self.styles: list[str] = []
+        self.tags: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append(tag)
+        attrs = dict(attrs)
+        if tag == "style":
+            self.in_style = True
+        if tag == "link":
+            rel = (attrs.get("rel") or "").lower()
+            href = attrs.get("href")
+            if href:
+                if rel in {"stylesheet", "icon", "shortcut icon", "preload",
+                           "apple-touch-icon", "manifest"}:
+                    self.sub.append((f"link[rel={rel}]", href))
+                elif rel in {"canonical", "alternate", "me", "author", "license"}:
+                    # metadata, not a fetch and not navigation
+                    self.meta.append((f"link[rel={rel}]", href))
+                else:
+                    self.nav.append((f"link[rel={rel or '?'}]", href))
+        for (etag, attr) in SUBRESOURCE:
+            if tag == etag and attrs.get(attr):
+                for url in _split_srcset(attrs[attr]) if attr == "srcset" else [attrs[attr]]:
+                    self.sub.append((f"{tag}[{attr}]", url))
+        for (etag, attr) in NAVIGATIONAL:
+            if tag == etag and attrs.get(attr):
+                self.nav.append((f"{tag}[{attr}]", attrs[attr]))
+        if attrs.get("style"):
+            self.styles.append(attrs["style"])
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag):
+        if tag == "style":
+            self.in_style = False
+
+    def handle_data(self, data):
+        if self.in_style:
+            self.styles.append(data)
+
+
+def _split_srcset(value: str) -> list[str]:
+    return [part.strip().split(" ")[0] for part in value.split(",") if part.strip()]
+
+
+def css_urls(text: str) -> list[str]:
+    return [m.group(1).strip("'\"") for m in re.finditer(r"url\(\s*([^)]+?)\s*\)", text)]
+
+
+class Report:
+    def __init__(self) -> None:
+        self.checks: list[dict] = []
+
+    def add(self, check_id: str, ok: bool, **detail) -> bool:
+        self.checks.append({"id": check_id, "status": "passed" if ok else "failed", **detail})
+        return ok
+
+    @property
+    def failed(self) -> list[dict]:
+        return [c for c in self.checks if c["status"] != "passed"]
+
+    def to_json(self, extra: dict) -> str:
+        return json.dumps(
+            {
+                "schema_version": 1,
+                "status": "failed" if self.failed else "passed",
+                **extra,
+                "checks": self.checks,
+            },
+            indent=2,
+        ) + "\n"
+
+
+def is_local(url: str) -> bool:
+    parts = urlsplit(url)
+    return not parts.scheme and not parts.netloc and not url.startswith("#")
+
+
+def origin(url: str) -> str:
+    """The origin to hold against a declaration, or "" for anything that is not a
+    network fetch (data:, mailto:, tel:, in-page fragments, relative paths)."""
+    parts = urlsplit(url)
+    if parts.scheme in {"", "data", "mailto", "tel", "javascript", "blob"}:
+        return ""
+    return f"{parts.scheme}://{parts.netloc}" if parts.netloc else ""
+
+
+def main() -> int:  # noqa: C901 — one linear gate, read top to bottom
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dist", nargs="?", default=None)
+    ap.add_argument("--manifest", default=str(ROOT / "site.yaml"))
+    ap.add_argument("--json", dest="json_out", default=None)
+    ap.add_argument("--expect-sha", default=None)
+    args = ap.parse_args()
+
+    site = manifest.load(args.manifest)
+    dist = pathlib.Path(args.dist) if args.dist else ROOT / site["build"]["output_dir"]
+    contract = dict((site.get("verification") or {}).get("contract") or {})
+    canonical = site["canonical_url"]
+    rep = Report()
+
+    if not dist.is_dir():
+        print(f"verify: {dist} does not exist — run scripts/build first", file=sys.stderr)
+        return 2
+
+    files = tree_digest.files(dist)
+    rel_names = {p.relative_to(dist).as_posix() for p in files}
+    rep.add("artifact_non_empty", bool(files), files=len(files))
+
+    # ── index ─────────────────────────────────────────────────────────────────
+    index_name = site["runtime"]["index"]
+    index = dist / index_name
+    rep.add("index_exists", index.is_file() and index.stat().st_size > 0, path=index_name)
+    html = index.read_text(encoding="utf-8") if index.is_file() else ""
+    refs = Refs()
+    if html:
+        refs.feed(html)
+    rep.add(
+        "index_parses",
+        bool(refs.tags) and "html" in refs.tags and "<title>" in html,
+        tags=len(refs.tags),
+    )
+    err_doc = site["runtime"].get("error_document")
+    if err_doc:
+        rep.add("error_document_exists", (dist / err_doc).is_file(), path=err_doc)
+
+    # ── served provenance (website-portability/10) ─────────────────────────────
+    stamp_name = (site.get("release") or {}).get("provenance")
+    if stamp_name:
+        path = dist / stamp_name
+        if not path.is_file():
+            rep.add("build_provenance", False, reason=f"{stamp_name} is missing")
+        else:
+            try:
+                stamp = json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                stamp = None
+                rep.add("build_provenance", False, reason=f"{stamp_name} is not valid JSON: {exc}")
+            if stamp is not None:
+                sha = str(stamp.get("source_sha", ""))
+                recomputed, count, _ = tree_digest.tree_digest(dist, exclude=[stamp_name])
+                problems = []
+                if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                    problems.append(f"source_sha {sha!r} is not a commit sha")
+                if sha in {"unknown", "0" * 40}:
+                    problems.append("source_sha is a placeholder")
+                if stamp.get("artifact_digest") != f"sha256:{recomputed}":
+                    problems.append(
+                        f"artifact_digest {stamp.get('artifact_digest')} != sha256:{recomputed}"
+                    )
+                if stamp.get("file_count") != count:
+                    problems.append(f"file_count {stamp.get('file_count')} != {count}")
+                if args.expect_sha and sha != args.expect_sha:
+                    problems.append(f"source_sha {sha} != expected {args.expect_sha}")
+                rep.add(
+                    "build_provenance", not problems,
+                    source_sha=sha, file_count=count, problems=problems or None,
+                )
+
+    # ── routes ────────────────────────────────────────────────────────────────
+    missing_routes = []
+    for route in site["routes"]["required"]:
+        target = index_name if route.endswith("/") else route.lstrip("/")
+        if target not in rel_names:
+            missing_routes.append(route)
+    rep.add(
+        "required_routes", not missing_routes,
+        count=len(site["routes"]["required"]), missing=missing_routes or None,
+    )
+
+    # ── references ────────────────────────────────────────────────────────────
+    local_refs, unresolved, escaping, absolute_internal = [], [], [], []
+    style_urls = [(f"{index_name} <style>", u) for text in refs.styles for u in css_urls(text)]
+    for name in sorted(rel_names):
+        if name.endswith(".css"):
+            style_urls += [(name, u) for u in css_urls((dist / name).read_text(encoding="utf-8"))]
+
+    for context, url in refs.sub + refs.nav + style_urls:
+        if url.startswith(("data:", "mailto:", "tel:", "javascript:", "#")):
+            continue
+        if not is_local(url):
+            continue
+        local_refs.append(url)
+        if url.startswith("/"):
+            absolute_internal.append(f"{context} {url}")
+        clean = unquote(urlsplit(url).path)
+        base = (dist / index_name).parent if context.startswith(index_name) else dist
+        if not clean or clean.endswith("/"):
+            resolved = (base / clean / index_name).resolve()
+        else:
+            resolved = (base / clean.lstrip("/")).resolve() if not clean.startswith("/") else (dist / clean.lstrip("/")).resolve()
+        try:
+            resolved.relative_to(dist.resolve())
+        except ValueError:
+            escaping.append(f"{context} {url}")
+            continue
+        if not resolved.exists():
+            unresolved.append(f"{context} {url}")
+
+    rep.add("local_refs_resolve", not unresolved, count=len(local_refs), unresolved=unresolved or None)
+    rep.add("no_path_escape", not escaping, escaping=escaping or None)
+    if contract.pop("relative_paths_only", None):
+        rep.add(
+            "relative_internal_paths", not absolute_internal,
+            detail="a root-absolute reference breaks the site under a subpath",
+            offenders=absolute_internal or None,
+        )
+
+    declared_sub = set()
+    for entry in manifest.load(ROOT / "site" / "external-origins.yaml").get("external_origins") or []:
+        declared_sub.add(origin(entry["url"] if isinstance(entry, dict) else entry))
+    found_sub = {origin(u) for _, u in refs.sub + style_urls if not is_local(u) and origin(u)}
+    rep.add(
+        "no_undeclared_subresource_origin", found_sub <= declared_sub,
+        declared=sorted(declared_sub), found=sorted(found_sub),
+        undeclared=sorted(found_sub - declared_sub) or None,
+    )
+
+    declared_out = {origin(u) for u in site.get("outbound_links") or []}
+    found_out = {origin(u) for _, u in refs.nav if not is_local(u) and origin(u)}
+    rep.add(
+        "outbound_links_declared", found_out <= declared_out,
+        undeclared=sorted(found_out - declared_out) or None,
+    )
+
+    # ── bytes ─────────────────────────────────────────────────────────────────
+    cap = site["runtime"]["max_asset_bytes"]
+    oversized = [p.relative_to(dist).as_posix() for p in files if p.stat().st_size > cap]
+    rep.add(
+        "asset_size_budget", not oversized, max_bytes=cap,
+        largest=max((p.stat().st_size for p in files), default=0), oversized=oversized or None,
+    )
+
+    hits = []
+    for path in files:
+        if path.suffix.lower() not in TEXT_SUFFIXES:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for pattern, label in SECRET_PATTERNS:
+            if re.search(pattern, text):
+                hits.append(f"{path.relative_to(dist).as_posix()}: {label}")
+    rep.add("secret_scan", not hits, hits=hits or None)
+
+    bad_platform = sorted(n for n in rel_names if pathlib.PurePosixPath(n).name in PLATFORM_ONLY)
+    rep.add("no_platform_only_config", not bad_platform, found=bad_platform or None)
+
+    leaked = sorted(
+        n for n in rel_names
+        if pathlib.PurePosixPath(n).suffix.lower() in SOURCE_LEAK_SUFFIXES
+    )
+    rep.add(
+        "no_source_in_artifact", not leaked,
+        detail="build inputs (font sources, docs, scripts) must not ship", found=leaked or None,
+    )
+
+    # ── declared media actually decodes ───────────────────────────────────────
+    undecodable = []
+    for name in sorted(rel_names):
+        path = dist / name
+        suffix = pathlib.PurePosixPath(name).suffix.lower()
+        if suffix == ".png":
+            raw = path.read_bytes()
+            if raw[:8] != b"\x89PNG\r\n\x1a\n" or raw[12:16] != b"IHDR":
+                undecodable.append(f"{name}: not a PNG")
+            else:
+                w, h = struct.unpack(">II", raw[16:24])
+                if not (0 < w < 1 << 16 and 0 < h < 1 << 16):
+                    undecodable.append(f"{name}: implausible PNG dimensions {w}x{h}")
+        elif suffix == ".svg":
+            if "<svg" not in path.read_text(encoding="utf-8", errors="replace"):
+                undecodable.append(f"{name}: no <svg> root")
+        elif suffix == ".json":
+            try:
+                json.loads(path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                undecodable.append(f"{name}: {exc}")
+    rep.add("declared_media_decodes", not undecodable, problems=undecodable or None)
+
+    # ── constraint 2: the hero mask ───────────────────────────────────────────
+    inline = re.search(r"data:image/png;base64,([A-Za-z0-9+/=]+)", html)
+    if contract.pop("inline_mask", None):
+        rep.add(
+            "mask_inlined", inline is not None,
+            detail="an external mask taints the canvas over file:// and getImageData throws",
+        )
+    mask_source = contract.pop("mask_source", None)
+    if mask_source:
+        src_path = ROOT / mask_source
+        if not inline or not src_path.is_file():
+            rep.add("mask_parity", False, reason="inline mask or its committed source is missing")
+        else:
+            inline_b64 = inline.group(1)
+            source_b64 = "".join(src_path.read_text().split())
+            decoded = base64.b64decode(inline_b64)
+            rep.add(
+                "mask_parity",
+                inline_b64 == source_b64 and decoded[:8] == b"\x89PNG\r\n\x1a\n",
+                inline_bytes=len(decoded), source=mask_source,
+                detail="the inlined data URI must be the committed source payload, and "
+                       "must decode to a real PNG",
+            )
+
+    # ── constraint 1: the hero face ───────────────────────────────────────────
+    hero_face = contract.pop("hero_face", None)
+    fonts_css_name = contract.pop("fonts_css", None)
+    fonts_manifest = contract.pop("fonts_manifest", None)
+    if fonts_css_name:
+        css_path = dist / fonts_css_name
+        css_text = css_path.read_text(encoding="utf-8") if css_path.is_file() else ""
+        faces = re.findall(r"@font-face\s*\{(.*?)\}", css_text, re.S)
+        families = {re.search(r"font-family:\s*'([^']+)'", f).group(1) for f in faces if re.search(r"font-family:\s*'([^']+)'", f)}
+        external = [u for f in faces for u in css_urls(f) if not u.startswith("data:")]
+        rep.add(
+            "fonts_self_contained",
+            bool(faces) and not external and (hero_face in families if hero_face else True),
+            faces=len(faces), families=sorted(families), external_sources=external or None,
+            detail="every @font-face src must be a data: URI — a file:// font load is "
+                   "blocked as cross-origin, and the hero draws in this face",
+        )
+        rep.add(
+            "no_third_party_font_request",
+            "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html,
+        )
+        if fonts_manifest:
+            declared = json.loads((ROOT / fonts_manifest).read_text(encoding="utf-8"))["faces"]
+            problems = []
+            for face in declared:
+                raw = (ROOT / fonts_manifest).parent / face["file"]
+                if not raw.is_file():
+                    problems.append(f"{face['file']} is missing from the font sources")
+                    continue
+                want = "".join(raw.read_text().split())
+                try:
+                    decoded = base64.b64decode(want, validate=True)
+                except Exception as exc:  # noqa: BLE001
+                    problems.append(f"{face['file']} is not valid base64: {exc}")
+                    continue
+                if decoded[:4] != b"wOF2":
+                    problems.append(f"{face['file']} does not decode to a woff2 file")
+                    continue
+                if want not in css_text:
+                    problems.append(f"{face['file']} does not match the bytes inlined in {fonts_css_name}")
+            rep.add(
+                "fonts_parity", not problems, declared=len(declared), problems=problems or None,
+                detail=f"{fonts_css_name} is generated from {fonts_manifest}; regenerate with scripts/gen-fonts",
+            )
+    if contract.pop("hero_font_gate", None):
+        gated = "document.fonts.load" in html and "data-hero-font" in html
+        rep.add(
+            "hero_font_gate", gated,
+            detail="the hero must redraw once the face is really available, and record "
+                   "which face rendered, so a fallback is observable instead of silent",
+        )
+
+    # ── constraint 4: the verification seal ───────────────────────────────────
+    seal = contract.pop("seal", None)
+    seal_payload = contract.pop("seal_payload", None)
+    if seal:
+        rep.add("seal_present", seal in rel_names, path=seal)
+    if seal_payload:
+        problems = []
+        if not seal_payload.endswith("/"):
+            problems.append("payload has no trailing slash; the slash-less form derives a different digest")
+        if seal_payload != canonical:
+            problems.append(f"payload {seal_payload} != canonical_url {canonical}")
+        if seal_payload not in html:
+            problems.append("index.html does not state the payload the seal is bound to")
+        rep.add(
+            "seal_payload_matches_canonical", not problems, payload=seal_payload,
+            problems=problems or None,
+            detail="if the canonical URL changes the mark must be RE-RENDERED from the "
+                   "new payload by its author, never edited or hand-drawn",
+        )
+
+    # canonical link element agrees with the manifest
+    canon_tag = re.search(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"', html)
+    rep.add(
+        "canonical_url_declared",
+        bool(canon_tag) and canon_tag.group(1) == canonical,
+        declared=canon_tag.group(1) if canon_tag else None, expected=canonical,
+    )
+
+    # ── adapter output still matches its neutral source ───────────────────────
+    try:
+        rendered = adapters.render_all(ROOT / "site")
+        drift = [
+            name for name, body in rendered.items()
+            if (dist / name).is_file() and (dist / name).read_text(encoding="utf-8") != body
+        ]
+        rep.add(
+            "adapter_output_matches_manifests", not drift, drifted=drift or None,
+            present=sorted(n for n in rendered if (dist / n).is_file()),
+            detail="platform files are generated from site/*.yaml — regenerate with scripts/deploy-adapter",
+        )
+    except adapters.AdapterError as exc:
+        rep.add("adapter_output_matches_manifests", False, reason=str(exc))
+
+    # ── fail closed on anything declared but not understood ───────────────────
+    rep.add(
+        "contract_fully_understood", not contract,
+        unknown=sorted(contract) or None,
+        detail="an assertion this verifier does not implement must fail, not pass quietly",
+    )
+
+    digest, count, byte_count = tree_digest.tree_digest(dist)
+    payload = rep.to_json(
+        {
+            "site_id": site["site_id"],
+            "artifact": {
+                "path": str(dist.relative_to(ROOT) if dist.is_relative_to(ROOT) else dist),
+                "tree_sha256": digest, "files": count, "bytes": byte_count,
+            },
+        }
+    )
+    out = pathlib.Path(args.json_out) if args.json_out else dist.parent / "verification.json"
+    out.write_text(payload, encoding="utf-8")
+
+    for check in rep.checks:
+        mark = "ok  " if check["status"] == "passed" else "FAIL"
+        extra = {k: v for k, v in check.items() if k not in {"id", "status", "detail"} and v is not None}
+        print(f"  {mark} {check['id']}" + (f"  {extra}" if extra else ""))
+    print(
+        f"verify: {'PASSED' if not rep.failed else 'FAILED'} — "
+        f"{len(rep.checks) - len(rep.failed)}/{len(rep.checks)} checks, "
+        f"{count} files, tree sha256 {digest[:12]} → {out.name}"
+    )
+    if rep.failed:
+        for check in rep.failed:
+            if check.get("detail"):
+                print(f"    {check['id']}: {check['detail']}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Render the platform adapter files from the neutral manifests in site/.
+
+Usage:
+  scripts/deploy-adapter cloudflare-pages [--into dist] [--check]
+  scripts/deploy-adapter list
+
+The neutral manifests are authoritative. `_headers` and `_redirects` are adapter
+output: they get written into the artifact so Cloudflare can read them, and also
+into release/adapters/ so a release records the exact platform config it shipped
+with. scripts/verify re-renders them and fails closed on drift, which is what
+stops someone hand-editing the generated file and losing the intent.
+
+Adding a target means adding a renderer, not editing a site.
+"""
+from __future__ import annotations
+
+import argparse
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+import adapters  # noqa: E402
+
+TARGETS = {
+    "cloudflare-pages": "managed static edge — _headers and _redirects",
+    # netlify uses the same two file formats; add explicitly when it is a real target
+}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("target", nargs="?")
+    ap.add_argument("--into", default=None, help="directory to write into (default: the artifact)")
+    ap.add_argument("--check", action="store_true", help="only report drift; write nothing")
+    args = ap.parse_args()
+
+    if args.target in (None, "list"):
+        for name, blurb in TARGETS.items():
+            print(f"{name:20} {blurb}")
+        return 0
+    if args.target not in TARGETS:
+        print(f"deploy-adapter: unknown target {args.target!r}", file=sys.stderr)
+        return 2
+
+    try:
+        rendered = adapters.render_all(ROOT / "site")
+    except adapters.AdapterError as exc:
+        print(f"deploy-adapter: {exc}", file=sys.stderr)
+        return 1
+
+    into = pathlib.Path(args.into) if args.into else ROOT / "dist"
+    if not into.is_dir():
+        print(f"deploy-adapter: {into} does not exist — run scripts/build first", file=sys.stderr)
+        return 2
+
+    drift = []
+    for name, body in rendered.items():
+        path = into / name
+        if args.check:
+            if not path.is_file() or path.read_text(encoding="utf-8") != body:
+                drift.append(name)
+            continue
+        path.write_text(body, encoding="utf-8")
+        print(f"deploy-adapter: wrote {path.relative_to(into.parent)} ({len(body)} bytes)")
+
+    if args.check:
+        if drift:
+            print(f"deploy-adapter: out of date in {into}: {', '.join(drift)}", file=sys.stderr)
+            return 1
+        print(f"deploy-adapter: {into} matches the manifests")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

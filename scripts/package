@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Package the verified artifact into a retainable release.
+
+Order matters: verify, then package. A release bundle exists so that a rollback
+can reactivate bytes that were once proven, so nothing unproven is allowed in.
+
+  release/
+    site/                 the bytes an HTTP server exposes
+    artifact.json         source, build, and inventory
+    verification.json     what the verifier checked and concluded
+    adapters/             the platform config this release shipped with
+    SHA256SUMS            digest of every retained file
+    site.tar.gz           the portable bundle
+
+Usage: scripts/package [--skip-verify]   (--skip-verify is for debugging only)
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tarfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts" / "lib"))
+
+import manifest  # noqa: E402
+import tree_digest  # noqa: E402
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--skip-verify", action="store_true")
+    args = ap.parse_args()
+
+    site = manifest.load(ROOT / "site.yaml")
+    dist = ROOT / site["build"]["output_dir"]
+    release = ROOT / "release"
+
+    if not dist.is_dir():
+        print("package: no artifact — run scripts/build first", file=sys.stderr)
+        return 2
+
+    if release.exists():
+        shutil.rmtree(release)
+    release.mkdir()
+
+    if not args.skip_verify:
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "verify"), str(dist),
+             "--json", str(release / "verification.json")],
+            cwd=ROOT,
+        )
+        if done.returncode != 0:
+            print("package: refusing to package an artifact that did not verify", file=sys.stderr)
+            return 1
+    else:
+        (release / "verification.json").write_text(
+            json.dumps({"schema_version": 1, "status": "skipped"}, indent=2) + "\n"
+        )
+
+    shutil.copytree(dist, release / "site")
+    stamp = json.loads((release / "site" / "build.json").read_text(encoding="utf-8"))
+    digest, count, byte_count = tree_digest.tree_digest(release / "site")
+
+    adapters_dir = release / "adapters" / "cloudflare-pages"
+    adapters_dir.mkdir(parents=True)
+    for name in ("_headers", "_redirects"):
+        src = release / "site" / name
+        if src.is_file():
+            shutil.copy2(src, adapters_dir / name)
+
+    (release / "artifact.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "site_id": site["site_id"],
+                "source": {
+                    "repository": site["source"]["repository"],
+                    "commit": stamp["source_sha"],
+                    "ref": stamp["source_ref"],
+                },
+                "build": {
+                    "packaged_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "builder": stamp["builder"],
+                    "command": site["build"]["command"],
+                    "mode": site["build"]["mode"],
+                },
+                "artifact": {
+                    "tree_sha256": digest,
+                    "files": count,
+                    "bytes": byte_count,
+                    "served_provenance": stamp["artifact_digest"],
+                },
+                "verification": {"report": "verification.json"},
+            },
+            indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
+
+    tar_name = site["release"]["artifact_name"]
+    # deterministic tar: sorted entries, no owner or mtime noise, so the same
+    # artifact packaged twice yields the same bytes
+    with tarfile.open(release / tar_name, "w:gz", format=tarfile.GNU_FORMAT) as tar:
+        for path in tree_digest.files(release / "site"):
+            info = tar.gettarinfo(str(path), arcname="site/" + path.relative_to(release / "site").as_posix())
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            info.mtime = 0
+            with path.open("rb") as fh:
+                tar.addfile(info, fh)
+
+    sums = []
+    for name in (tar_name, "artifact.json", "verification.json"):
+        data = (release / name).read_bytes()
+        sums.append(f"{hashlib.sha256(data).hexdigest()}  {name}")
+    (release / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+
+    print(
+        f"package: release/ — {count} files, {byte_count} bytes, tree sha256 {digest[:12]}, "
+        f"commit {stamp['source_sha'][:12]}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
