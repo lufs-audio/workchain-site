@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workchain hero — rev 2 (draft)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700;800&family=Public+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#78BEBA;--rust:#D35233;--gold:#E7B225;--blue:#2069af;
+  --ground:#111214;--ink:#EDEDE7;--muted:rgba(237,237,231,.62);--faint:rgba(237,237,231,.38);
+  --hair:rgba(237,237,231,.12);--hair2:rgba(237,237,231,.07);
+  --dsp:'Host Grotesk',system-ui,sans-serif;--body:'Public Sans',system-ui,sans-serif;
+  --mono:'Space Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+a{color:inherit;text-decoration:none}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-weight:300;
+  line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2{font-family:var(--dsp);font-weight:800;letter-spacing:-.03em;line-height:1.04;margin:0}
+.wrap{max-width:1460px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+.mk{display:flex;align-items:center;flex:none}
+.mk i{width:9px;height:9px;border-radius:1.5px;display:block}
+.mk s{width:8px;height:1.4px;background:rgba(237,237,231,.42);display:block}
+.mk i:nth-of-type(1){background:var(--gold)}.mk i:nth-of-type(2){background:var(--teal)}
+.mk i:nth-of-type(3){background:var(--blue)}.mk i:nth-of-type(4){background:var(--rust)}
+.logo{display:inline-flex;align-items:center;gap:13px;font-family:var(--dsp);font-weight:800;
+  letter-spacing:-.03em;font-size:1.05rem;white-space:nowrap}
+.logo em{font-style:normal;color:var(--teal)}
+nav.top{display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:20px clamp(20px,4vw,56px);width:100%;max-width:1460px;margin:0 auto}
+.tag{font-family:var(--mono);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;
+  color:rgba(237,237,231,.3)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(22px,2.6vw,38px);margin-top:6px}
+.cell{display:flex;flex-direction:column}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:10px}
+.hd h2{font-size:1.08rem;letter-spacing:-.02em}
+.pill{font-family:var(--mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;
+  border:1px solid var(--hair);border-radius:4px;padding:4px 7px;color:var(--faint);white-space:nowrap}
+.frame{border:1px solid var(--hair);border-radius:10px;overflow:hidden;background:#0d0e10}
+.cmdbar{padding:9px 14px;border-bottom:1px solid var(--hair2);background:rgba(237,237,231,.022);
+  font-family:var(--mono);font-size:.64rem;color:var(--muted);white-space:nowrap;overflow:hidden}
+.cmdbar .pr{color:var(--teal)}
+.stage{position:relative;width:100%;aspect-ratio:16/9.6;min-height:220px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-family:var(--mono);font-size:.58rem;
+  letter-spacing:.13em;text-transform:uppercase;color:rgba(237,237,231,.3)}
+.meta b{color:var(--ink);font-weight:400}
+.note{font-size:.9rem;color:var(--muted);margin:12px 0 0}
+.lede{max-width:76ch;color:var(--muted);margin:18px 0 0}
+hr.r{height:1px;background:var(--hair);border:0;margin:clamp(34px,5vh,56px) 0 0}
+@media(max-width:940px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <span class="logo"><span class="mk" aria-hidden="true"><i></i><s></s><i></i><s></s><i></i><s></s><i></i></span>
+    <span>lufs<em>.</em>workchain</span></span>
+  <span class="tag">rev 2 · draft · not pushed</span>
+</nav>
+
+<div class="wrap">
+  <h1 style="font-size:clamp(1.6rem,3vw,2.3rem);max-width:32ch">Shapes, with the frame back.</h1>
+  <p class="lede">The missing frame was the same bug as before, not a taste call — my variant script
+    took the outline <em>before</em> padding the artwork, so the body's outer edge clipped at the image
+    border exactly as it did the first time. Fixed at the source. Both looks below carry the frame;
+    the difference is whether it is traced or solid, and how densely the logo's parts are filled.
+    Coverage figures are measured.</p>
+  <hr class="r">
+</div>
+
+<div class="wrap">
+  <div class="grid">
+
+    <div class="cell">
+      <div class="hd"><h2>Shapes + frame</h2><span class="pill">the fix</span></div>
+      <div class="frame">
+        <div class="cmdbar"><span class="pr">~/repos/workchain $</span> workchain run deliverable-voice in.wav --json</div>
+        <div class="stage"><canvas id="k-shapesframe" aria-hidden="true"></canvas></div>
+      </div>
+      <div class="meta"><span>mask <b>28%</b></span><span>glyphs <b class="g">—</b></span><span><b class="f">—</b> fps</span><span>grid <b class="gr">—</b></span></div>
+      <p class="note">Wave, circle and squares solid; the outer frame and the two panel edges traced —
+        so the device is closed again. This is the one you picked, with the missing piece restored.</p>
+    </div>
+
+    <div class="cell">
+      <div class="hd"><h2>Full</h2><span class="pill">solid within the logo</span></div>
+      <div class="frame">
+        <div class="cmdbar"><span class="pr">~/repos/workchain $</span> workchain run deliverable-voice in.wav --json</div>
+        <div class="stage"><canvas id="k-full" aria-hidden="true"></canvas></div>
+      </div>
+      <div class="meta"><span>mask <b>37%</b></span><span>glyphs <b class="g">—</b></span><span><b class="f">—</b> fps</span><span>grid <b class="gr">—</b></span></div>
+      <p class="note">Same parts, filled solid: the frame becomes a band rather than a traced line, and
+        every cell inside the wave, circle, squares and frame draws a character — no gaps within the
+        logo. Outside it stays empty, so the device still sits in space.</p>
+    </div>
+
+  </div>
+  <div style="height:clamp(40px,7vh,80px)"></div>
+</div>
+
+<script>/* Fill study — draft engine.
+   Same field, ramp, dither, seeded PRNG and sampling rules as the shipped hero.
+   Two differences, both only so four variants can be compared side by side:
+     · the mask is PER INSTANCE (the shipped engine keeps one module-level mask)
+     · shaping (boost / lift / gamma) is per instance
+   It also reports measured glyph coverage, so density is a number, not a guess.
+*/
+(function (global) {
+  'use strict';
+
+  var RAMP = [' ', ' ', '.', '·', '-', ':', '=', '+', '*', 'o', 'U', 'L', 'F', 'S', '#'];
+  var PAL = { ink: '#EDEDE7', lead: '#78BEBA', accent: '#E7B225' };
+
+  function splitmix32(a) {
+    return function () {
+      a |= 0; a = (a + 0x9e3779b9) | 0;
+      var t = a ^ (a >>> 16); t = Math.imul(t, 0x21f0aaad);
+      t = t ^ (t >>> 15); t = Math.imul(t, 0x735a2d97);
+      return ((t = t ^ (t >>> 15)) >>> 0);
+    };
+  }
+  function sfc32(a, b, c, d) {
+    return function () {
+      a >>>= 0; b >>>= 0; c >>>= 0; d >>>= 0;
+      var t = (a + b) | 0;
+      a = b ^ (b >>> 9); b = (c + (c << 3)) | 0;
+      c = (c << 21) | (c >>> 11); d = (d + 1) | 0;
+      t = (t + d) | 0; c = (c + t) | 0;
+      return (t >>> 0) / 4294967296;
+    };
+  }
+  function makeRng(seed) {
+    var s = splitmix32(seed | 0), r = sfc32(s(), s(), s(), s());
+    return { range: function (lo, hi) { return lo + r() * (hi - lo); } };
+  }
+
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+    .map(function (v) { return (v + 0.5) / 16; });
+  function bayer(x, y) { return BAYER[(y & 3) * 4 + (x & 3)]; }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+
+  function createHero(canvas, opts) {
+    opts = opts || {};
+    var ctx = canvas.getContext('2d');
+    var seed = opts.seed || 909;
+    var P = { waveX: 0.34, waveY: 0.30, ripple: 0.45, speed: 1, cellW: 8, cellH: 11 };
+    var SH = opts.shaping || { boost: 1.9, lift: 0.45, gamma: 1.0, floor: 0, gammaBg: 0 };
+    var TARGET_COLS = opts.targetCols || 132;
+    var CELL_MIN = 4.2, CELL_MAX = 8, CELL_ASPECT = 11 / 8;
+    var LOOP = opts.loopSec || 16;
+    var MASK = { ready: false, w: 0, h: 0, data: null };
+    var dpr = 1, cols = 0, rows = 0, raf = null, running = false, mounted = false;
+    var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var st = {}, drawn = 0;
+
+    function loadMask(src, onReady) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        var g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        var px = g.getImageData(0, 0, c.width, c.height).data;
+        var d = new Float32Array(c.width * c.height);
+        for (var i = 0, n = d.length; i < n; i++) d[i] = px[i * 4] / 255;
+        MASK.w = c.width; MASK.h = c.height; MASK.data = d; MASK.ready = true;
+        if (onReady) onReady();
+      };
+      img.src = src;
+    }
+
+    function tap(mu, mv) {
+      if (mu < 0 || mu >= 1 || mv < 0 || mv >= 1) return 0;
+      var fx = mu * (MASK.w - 1), fy = mv * (MASK.h - 1);
+      var x0 = Math.floor(fx), y0 = Math.floor(fy);
+      var tx = fx - x0, ty = fy - y0;
+      var x1 = Math.min(x0 + 1, MASK.w - 1), y1 = Math.min(y0 + 1, MASK.h - 1);
+      var D = MASK.data, W = MASK.w;
+      return (D[y0 * W + x0] * (1 - tx) + D[y0 * W + x1] * tx) * (1 - ty)
+           + (D[y1 * W + x0] * (1 - tx) + D[y1 * W + x1] * tx) * ty;
+    }
+
+    function sampleMask(u, v, pxAspect, fill) {
+      if (!MASK.ready) return 0;
+      var ma = MASK.w / MASK.h, sw, sh;
+      if (ma > pxAspect) { sw = fill; sh = fill * pxAspect / ma; }
+      else { sh = fill; sw = fill * ma / pxAspect; }
+      var mu = (u - (1 - sw) / 2) / sw;
+      var mv = (v - (1 - sh) / 2) / sh;
+      if (mu < -0.02 || mu >= 1.02 || mv < -0.02 || mv >= 1.02) return 0;
+      var du = 0.25 / (sw * cols), dv = 0.25 / (sh * rows);
+      return 0.25 * (tap(mu - du, mv - dv) + tap(mu + du, mv - dv)
+                   + tap(mu - du, mv + dv) + tap(mu + du, mv + dv));
+    }
+
+    function init() {
+      var rng = makeRng(seed);
+      st.homeX = rng.range(0.25, 0.75) * cols;
+      st.homeY = rng.range(0.25, 0.75) * rows;
+      st.orbitR = rng.range(0.08, 0.2) * Math.min(cols, rows);
+      st.orbitPhase = rng.range(0, Math.PI * 2);
+      st.phase = rng.range(0, Math.PI * 2);
+    }
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      var r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      canvas.width = Math.floor(r.width * dpr);
+      canvas.height = Math.floor(r.height * dpr);
+      st.cssW = r.width; st.cssH = r.height;
+      P.cellW = Math.max(CELL_MIN, Math.min(CELL_MAX, r.width / TARGET_COLS));
+      P.cellH = P.cellW * CELL_ASPECT;
+      cols = Math.max(8, Math.ceil(r.width / P.cellW));
+      rows = Math.max(8, Math.ceil(r.height / P.cellH));
+      init();
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      return true;
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawn = 0;
+      var cw = P.cellW * dpr, ch = P.cellH * dpr;
+      var time = st.phase + t * Math.PI * 2 * P.speed;
+      var mx = st.homeX + Math.cos(t * Math.PI * 2 + st.orbitPhase) * st.orbitR;
+      var my = st.homeY + Math.sin(t * Math.PI * 2 + st.orbitPhase) * st.orbitR;
+      var head = -0.2 + t * 1.4;
+      var pxAspect = st.cssW / st.cssH;
+      var N = RAMP.length - 1;
+      ctx.font = (P.cellH * dpr * 0.86) + "px 'Space Mono', ui-monospace, monospace";
+
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          var u = ((x + 0.5) * P.cellW) / st.cssW;
+          var v = ((y + 0.5) * P.cellH) / st.cssH;
+          var m = sampleMask(u, v, pxAspect, 0.94);
+          var floor = SH.floor || 0;
+          // With a floor, EVERY cell draws — the stage fills edge to edge and the
+          // mark reads as a brighter figure inside a moving field rather than as
+          // an island in empty space. Without one, cells outside the mark are
+          // skipped entirely, which is what leaves the ground bare.
+          if (floor <= 0 && m <= 0.004) continue;
+          var mk = Math.min(1, m * SH.boost);
+          var bump = Math.exp(-Math.pow((u - head) / 0.16, 2));
+          var shape = (floor + (1 - floor) * mk) * (1.0 + 0.8 * bump);
+
+          var dx = x - mx, dy = y - my;
+          var md = Math.sqrt(dx * dx + dy * dy);
+          var f = Math.sin(x * P.waveX + time) * Math.cos(y * P.waveY - time)
+                + P.ripple * Math.sin(md * 0.28 - time * 2);
+          // An outline needs its floor lifted or a trough erases whole strokes.
+          // A filled region has no strokes to erase, so it takes gamma instead —
+          // which keeps texture and air inside the solid areas.
+          f = SH.lift + (1 - SH.lift) * f;
+
+          var p01 = clamp01(clamp01(f * 0.5 + 0.5) * shape);
+          // The ground takes extra gamma so it sits well below the mark on the
+          // ramp. One gamma for both would either flood the ground or starve it.
+          var g = SH.gamma + (1 - mk) * (SH.gammaBg || 0);
+          if (g !== 1) p01 = Math.pow(p01, g);
+          var fi = p01 * N, i0 = Math.floor(fi);
+          var idx = i0 + (fi - i0 > bayer(x, y) ? 1 : 0);
+          if (idx > N) idx = N;
+          var chr = RAMP[idx];
+          if (chr === ' ') continue;
+
+          // Colour is gated to the MARK, not just to density. With a filled
+          // ground, bright ground cells were also claiming teal and gold, which
+          // is what muddied the figure — density alone is only ~3 ramp steps of
+          // separation. Letting the brand band belong to the mark means colour
+          // carries the figure and density carries the texture.
+          var onMark = mk > 0.35;
+          if (onMark && idx === N) { ctx.fillStyle = PAL.accent; ctx.globalAlpha = 0.95; }
+          else if (onMark && idx >= N - 4) { ctx.fillStyle = PAL.lead; ctx.globalAlpha = 0.9; }
+          else { ctx.fillStyle = PAL.ink; ctx.globalAlpha = 0.07 + 0.3 * (idx / RAMP.length); }
+          ctx.fillText(chr, x * cw + cw / 2, y * ch + ch / 2);
+          drawn++;
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    var t0 = 0, frames = 0, lastAt = 0;
+    function loop(ts) {
+      if (!running) return;
+      if (!t0) { t0 = ts; lastAt = ts; }
+      draw(((ts - t0) / 1000 / LOOP) % 1);
+      frames++;
+      if (opts.onStat && ts - lastAt > 600) {
+        opts.onStat({
+          fps: Math.round(frames * 1000 / (ts - lastAt)),
+          glyphInk: Math.round(100 * drawn / Math.max(1, cols * rows)) + '%',
+          grid: cols + '×' + rows
+        });
+        frames = 0; lastAt = ts;
+      }
+      raf = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (running || reduced || !mounted) return;
+      running = true; t0 = 0; raf = requestAnimationFrame(loop);
+    }
+    function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = null; }
+    function still() { draw(0.3); }
+
+    function mount(maskSrc) {
+      loadMask(maskSrc, function () {
+        if (!resize()) { requestAnimationFrame(function () { mount(maskSrc); }); return; }
+        mounted = true;
+        if (reduced) { still(); return; }
+        start();
+      });
+    }
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) start(); else stop(); });
+      }, { threshold: 0.01 }).observe(canvas);
+    }
+    addEventListener('blur', stop);
+    addEventListener('focus', function () {
+      var r = canvas.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < innerHeight) start();
+    });
+    var rt = null;
+    addEventListener('resize', function () {
+      clearTimeout(rt);
+      rt = setTimeout(function () { if (resize() && reduced) still(); }, 140);
+    });
+
+    return { mount: mount, start: start, stop: stop };
+  }
+
+  global.FillStudy = { createHero: createHero };
+})(window);
+</script>
+<script>
+var MASKS = { shapesframe: 'data:image/png;base64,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', full: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABqCAAAAABRigbzAAAD90lEQVR42u2aXUgUURTH/zu7y2aICSaEBiVEBL6EGFqY2IMhEYRhEJRQIogQElQgEkhRTxEUBL4YSFQPQklfhkRg4EMP9WDRJz1oWNCDIBbJurv+e5idnY+9szuz48wudM/LzL2z957f3HPuxzmzgJQiSwgAi6ldKfYIFB0golsiaGFpjIAEkAClMg1VSYYD0ZmK2I1AMPrNaopuAgAgmbkZ9VvZhFGbnAU5AMZJsrNoADEeA4CHTz323kNVOt06ITXZ5UX9Bepy2M4JI6KW5Zm7T4UfFJSUsfRkrs6FCXoBTIVCADBdZdNuhCTHFIf6ge1UnJvgGskjmiHei5qc04Z2IEenVhGaQAiwlyTL200NTTKp9/pIrH9YANDjGMCC/8La+6Dx6RWnA6BqcQZwJjMLSJKnzJ3XkCTrgTqSZINA/yUhQINjAAyoLaqAMZKMZb9d1m3+AeCycwBERtM2A0muZU3vtEsrJHnWKQBdAOhSRpI7DfOLJFu0UpuBpiCA/JvRyn0AX/TyLwCrM1ppGgC++7sbngCAbq3UtBlAmf40CqC2wd/t+CiAO2mdymsAzww+kbwM4C0A3CDHY/6ciEiSZXZur1Z1qFYezuUD3wpyQs3v2AWoy8Ju89N6k5JWAECfEGBboQBoNHZz3fp0JHvF97oS5traBYeU6fQLlusAAwL9XR4ANBNnLcvQR3wR6E+PM4A/WfoX4AUAaFki2WsXYKnvHjcs21b9ay5OREKZqczxMKmnPOJaAso8WV61+XssP6/d3NZTYCcNz5vb/I6MPohOL+1xkuR8k31ktH6h2SGSHHIdmkWwXjIZ8m0vCDQyUoJWmM4VhwypQ/8lo63kcsWzweictTVBwIkZma6XACUIMMFAZEKuhKbDnKX8oNtnhVP7cwMsrfgMsCinoQSQAHnWAUNy6mB5FAklnFp7Z8jW7miMhlNrUSQSLw0Tqq0WgBJG4se0Xll9IBZGIopUfOZnARmSmeysA7BVkAmw5Af6TEkNTSpcR0ZD5v0jIop4FyyRuypbhMGxLYCdD1w1FwcBAJZkWK16eW6JvXxxwo5MuiyvNAMArOmySo8AGwEYv6TklTJLeYNHgJjwtXJI1KkehwBht4vGegMoBoyCAMIeAdQMU8o5QCpP2S1AwoDhSJLCN/AKEHcOkFhnALX938IBvJpgDgDw1clPfwMAlvMcBfMCrJqLFwEAd4U/fWwu9ucYQhcA5i+2Hz+rnnXTVLtHvVg+jd9TL/tMlafdb8e4ldnJllozlXXz+udMfV3s13e945nKCn1Df1MN19uxbyL/QyIBJEDJAcgUTWnFhptqAtG5YOsDwYr0gdJyQkoTSPl/5R+VsOBaZe+fQAAAAABJRU5ErkJggg==' };
+
+var CFG = {
+  /* Shapes + frame: the mark gates the field. Cells outside it draw nothing,
+     and the field's floor is lifted so a trough dims a stroke without erasing it. */
+  shapesframe: { boost: 1.90, lift: 0.38, gamma: 1.06, floor: 0.00, gammaBg: 0.00 },
+
+  /* Full: the mask itself is solid — shapes plus the frame as a band — and the
+     interiors are crisped so no part-covered cell falls back to a blank glyph.
+     `lift` then compresses the field's lower range so that even at a trough the
+     ramp stays above its two blank slots. Nothing outside the logo draws. */
+  full:        { boost: 1.05, lift: 0.42, gamma: 1.00, floor: 0.00, gammaBg: 0.00 }
+};
+
+Object.keys(CFG).forEach(function (name) {
+  var cell = document.getElementById('k-' + name).closest('.cell');
+  var h = FillStudy.createHero(document.getElementById('k-' + name), {
+    seed: 909, targetCols: 132, loopSec: 16, shaping: CFG[name],
+    onStat: function (s) {
+      cell.querySelector('.g').textContent = s.glyphInk;
+      cell.querySelector('.f').textContent = s.fps;
+      cell.querySelector('.gr').textContent = s.grid;
+    }
+  });
+  h.mount(MASKS[name]);
+});
+</script>
+</body>
+</html>

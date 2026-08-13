@@ -182,14 +182,14 @@
           if (m <= 0.004) continue;
           var u = ((x + 0.5) * P.cellW) / st.cssW;
           var bump = Math.exp(-Math.pow((u - head) / 0.16, 2));
-          var shape = Math.min(1, m * 1.9) * (1.0 + 0.8 * bump);
+          var shape = Math.min(1, m * 1.05) * (1.0 + 0.8 * bump);
 
           var dx = x - mx, dy = y - my;
           var md = Math.sqrt(dx * dx + dy * dy);
           var f = Math.sin(x * P.waveX + time) * Math.cos(y * P.waveY - time)
                 + P.ripple * Math.sin(md * 0.28 - time * 2);
           // lift the floor so a trough never erases whole strokes of the mark
-          f = 0.45 + 0.55 * f;
+          f = 0.42 + 0.58 * f;
 
           var p01 = clamp01(clamp01(f * 0.5 + 0.5) * shape);
           var fi = p01 * N, i0 = Math.floor(fi);
