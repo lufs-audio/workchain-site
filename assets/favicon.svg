@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="LUFS Workchain">
+  <rect width="32" height="32" fill="#111111"/>
+  <path d="M8.50 8.50H23.50V23.50H8.50" fill="none" stroke="#fbf9e2" stroke-opacity="0.68" stroke-width="1.40" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="4.00" y="4.00" width="9.00" height="9.00" rx="1.00" fill="#E7B225"/>
+  <rect x="19.00" y="4.00" width="9.00" height="9.00" rx="1.00" fill="#78BEBA"/>
+  <rect x="19.00" y="19.00" width="9.00" height="9.00" rx="1.00" fill="#2069af"/>
+  <rect x="4.00" y="19.00" width="9.00" height="9.00" rx="1.00" fill="#D35233"/>
+</svg>

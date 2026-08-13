@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "site_id": "workchain-site",
+  "source_sha": "1654736152fb0575d8119e053d7c9e0d0c068812",
+  "source_ref": "main",
+  "built_at": "2026-08-13T09:03:38Z",
+  "builder": "ci",
+  "source_dirty": false,
+  "file_count": 11,
+  "artifact_digest": "sha256:3b2b3dbf5a6a4cd1b1306d6d0de4d993f31e1bc65ffdcd94dfd63d4bb97ecf4f"
+}

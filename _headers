@@ -1,0 +1,17 @@
+# GENERATED from site/headers.yaml by scripts/deploy-adapter. Do not edit.
+
+/*.html
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: geolocation=(), camera=(), microphone=()
+  Content-Security-Policy: default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://umami.lufshq.com; font-src 'self' data:; connect-src https://umami.lufshq.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
+/build.json
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+/assets/*
+  Cache-Control: public, max-age=3600, must-revalidate
+  X-Content-Type-Options: nosniff
