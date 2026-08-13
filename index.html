@@ -46,42 +46,6 @@ h1{font-family:var(--dsp);font-weight:800;letter-spacing:-.03em;line-height:1.02
 nav.top{display:flex;align-items:center;gap:20px;
   padding:20px clamp(20px,5vw,64px);width:100%;max-width:1360px;margin:0 auto}
 
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.76rem;
-  text-transform:uppercase;letter-spacing:.14em;text-decoration:none;padding:14px 24px;
-  border-radius:8px;background:var(--teal);color:#0d1717;font-weight:700;border:1px solid var(--teal);
-  transition:transform .2s ease,background .2s ease}
-.btn:hover{transform:translateY(-2px);background:#8fcdc9}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--hair);font-weight:400}
-.btn.ghost:hover{border-color:var(--teal);color:var(--teal)}
-
-.cpy{position:relative;display:inline-flex;align-items:center;border:1px solid var(--hair);
-  border-radius:10px;background:rgba(0,0,0,.42);font-family:var(--mono);font-size:.8rem;
-  padding:13px 72px 13px 16px;color:var(--ink);white-space:nowrap;max-width:100%;overflow-x:auto}
-.cpy::before{content:"$";color:var(--teal);margin-right:10px}
-.cpy button{position:absolute;top:50%;right:8px;transform:translateY(-50%);background:transparent;
-  border:1px solid var(--hair);border-radius:5px;color:var(--faint);font-family:var(--mono);
-  font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;cursor:pointer;
-  transition:color .18s ease,border-color .18s ease}
-.cpy button:hover{color:var(--teal);border-color:var(--teal)}
-
-/* agent-first install prompt block */
-.prompt{max-width:640px;margin:0 auto;text-align:left;border:1px solid var(--hair);
-  border-radius:12px;background:rgba(0,0,0,.42);overflow:hidden}
-.prompt .prompt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:11px 16px;border-bottom:1px solid var(--hair2);font-family:var(--mono);
-  font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.prompt .prompt-head .tag{color:var(--teal)}
-.prompt pre{margin:0;padding:16px;font-family:var(--mono);font-size:.78rem;line-height:1.6;
-  color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow-x:auto}
-.prompt button{background:transparent;border:1px solid var(--hair);border-radius:5px;
-  color:var(--faint);font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;
-  text-transform:uppercase;padding:7px 11px;cursor:pointer;transition:color .18s ease,border-color .18s ease;
-  white-space:nowrap}
-.prompt button:hover{color:var(--teal);border-color:var(--teal)}
-.install-fallback{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
-  margin-top:18px;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
-
 /* the terminal frame — a shell line, not window chrome */
 .frame{border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:#0d0e10}
 .cmdbar{padding:11px 16px;border-bottom:1px solid var(--hair2);background:rgba(237,237,231,.022);
@@ -93,6 +57,43 @@ nav.top{display:flex;align-items:center;gap:20px;
 @media(prefers-reduced-motion:reduce){.cmdbar .cur{animation:none}}
 .stage{position:relative;width:100%;aspect-ratio:16/9.6;min-height:260px}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* centerpiece: one copy action + the fallback */
+.centerpiece{display:flex;flex-direction:column;align-items:center;text-align:center;
+  max-width:680px;margin:clamp(46px,8vh,84px) auto 0;padding:0 clamp(20px,5vw,40px)}
+.cpy-big{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:14px;
+  font-family:var(--dsp);font-weight:800;font-size:clamp(1.05rem,2.2vw,1.35rem);letter-spacing:-.01em;
+  color:var(--ground);background:var(--ink);border:1px solid var(--ink);border-radius:12px;
+  padding:24px clamp(34px,6vw,58px);cursor:pointer;
+  transition:background .2s ease,color .2s ease,border-color .2s ease;text-align:center;line-height:1.1}
+.cpy-big:hover{background:var(--teal);border-color:var(--teal);color:#0d1717}
+.cpy-big .glyph{width:22px;height:22px;flex:none;opacity:.9}
+.cpy-big .swap{display:block}
+.cpy-big .swap.on{display:none}
+.cpy-big.done{background:var(--gold);border-color:var(--gold);color:#1a1404}
+
+.divider{width:56px;height:1px;background:var(--hair);margin:30px auto 0}
+
+.fallback{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+  margin:26px auto 0;font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.fallback .or{color:var(--faint);text-transform:uppercase;letter-spacing:.16em;font-size:.6rem;margin-right:6px}
+.cpy{position:relative;display:inline-flex;align-items:center;border:1px solid var(--hair);
+  border-radius:8px;background:rgba(0,0,0,.42);font-family:var(--mono);font-size:.76rem;
+  padding:11px 60px 11px 14px;color:var(--ink);white-space:nowrap;max-width:100%;overflow-x:auto}
+.cpy::before{content:"$";color:var(--teal);margin-right:10px}
+.cpy button{position:absolute;top:50%;right:7px;transform:translateY(-50%);background:transparent;
+  border:1px solid var(--hair);border-radius:5px;color:var(--faint);font-family:var(--mono);
+  font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;cursor:pointer;
+  transition:color .18s ease,border-color .18s ease}
+.cpy button:hover{color:var(--teal);border-color:var(--teal)}
+.cpy button.done{color:var(--teal);border-color:var(--teal)}
+
+/* copied toast — just "copied" */
+.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(16px);
+  background:var(--ink);color:#0b0b0b;font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;
+  text-transform:uppercase;padding:13px 18px;border-radius:7px;opacity:0;pointer-events:none;
+  transition:opacity .22s ease,transform .22s ease;z-index:50;max-width:88vw;text-align:center;font-weight:700}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
   padding:clamp(40px,6vh,64px) clamp(20px,5vw,64px) 40px}
@@ -117,17 +118,13 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
   nav.top{padding:16px 18px;gap:12px}
   .logo{font-size:.95rem;gap:9px}
   .mk i{width:7px;height:7px} .mk s{width:6px}
-  .cta{justify-content:center}
-  .btn{padding:13px 18px;font-size:.7rem;letter-spacing:.1em}
-  /* The install command is long enough on a phone that it would scroll under an
-     absolutely-positioned copy button, so the button leaves the overlay and sits
-     under the command instead. Nothing overlaps, and the command still scrolls. */
+  .cpy-big{width:100%;padding:22px 20px}
+  .fallback{flex-direction:column;gap:12px}
   .cpy{font-size:.72rem;padding:12px 13px;flex-direction:column;align-items:stretch;
     gap:9px;white-space:normal;overflow-x:visible;word-break:break-all}
   .cpy::before{position:absolute;left:13px;top:12px}
   .cpy>span{display:block;padding-left:16px}
   .cpy button{position:static;transform:none;align-self:flex-end}
-  .prompt .prompt-head{flex-direction:column;align-items:flex-start;gap:8px}
 }
 @media(max-width:380px){
   .logo span:last-child{display:none}   /* the mark alone still reads */
@@ -157,15 +154,11 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
 
     <div style="text-align:center;margin-top:clamp(40px,7vh,72px)">
       <h1 style="font-size:clamp(1.9rem,4.2vw,3.2rem);max-width:26ch;margin:0 auto">An audio processing runbook for sound designers and their agents.</h1>
-      <div class="cta" style="justify-content:center;margin-top:34px">
-        <a class="btn" href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Download</a>
-        <a class="btn ghost" href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
-      </div>
+    </div>
 
-      <div style="margin-top:34px">
-        <div class="prompt">
-          <div class="prompt-head"><span class="tag">For your AI agent</span><button type="button" data-cpy="prompt">copy</button></div>
-          <pre id="prompt">I'd like you to set up workchain: an agent-first audio processing runbook from LUFS Audio.
+    <div class="centerpiece">
+      <!-- canonical prompt stays off-screen; the button copies it verbatim -->
+      <pre id="src" style="position:absolute;left:-9999px;top:0" aria-hidden="true">I'd like you to set up workchain: an agent-first audio processing runbook from LUFS Audio.
 
 First verify this machine has Node 18+, Python 3.10+, and ffmpeg/ffprobe on PATH. If any are missing, stop and tell me what's missing before continuing.
 
@@ -176,14 +169,19 @@ Then prove the install from a fresh directory, in order:
   workchain doctor        # does this machine have what the light components need?
   workchain components    # the registry built into the CLI
 
-After that, read the docs at https://github.com/lufs-audio/workchain/tree/main/docs and https://workchain.lufs.audio, then ask me what audio I'd like to process — a single file, or describe a mix and I'll suggest the chain.</pre>
-        </div>
-        <div class="install-fallback">or run it yourself: <span class="cpy"><span>npm install -g @lufs-audio/workchain</span><button type="button" data-cpy="npm install -g @lufs-audio/workchain">copy</button></span></div>
-      </div>
+After that, read the docs at https://github.com/lufs-audio/workchain/tree/main/docs and https://workchain.lufs.audio, then ask me what audio I'd like to process — a single file or a batch, or describe a mix and I'll suggest the chain.</pre>
 
-      <p style="font-family:var(--mono);margin-top:22px;font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)">
-        apache-2.0 · node 18+
-      </p>
+      <button type="button" class="cpy-big" id="agentcopy">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span class="swap">copy agent instructions</span>
+      </button>
+
+      <div class="divider"></div>
+
+      <div class="fallback">
+        <span class="or">or run it yourself</span>
+        <span class="cpy"><span>npm install -g @lufs-audio/workchain</span><button type="button" data-copy="npm install -g @lufs-audio/workchain">copy</button></span>
+      </div>
     </div>
   </section>
 </main>
@@ -198,12 +196,11 @@ After that, read the docs at https://github.com/lufs-audio/workchain/tree/main/d
     </div>
     <div class="fcol">
       <h5>Product</h5>
-      <a href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Download</a>
+      <a href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
     </div>
     <div class="fcol">
       <h5>Repository</h5>
-      <a href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
       <a href="https://github.com/lufs-audio/workchain/issues" target="_blank" rel="noopener noreferrer">Issues ↗</a>
     </div>
     <div class="fcol">
@@ -221,19 +218,16 @@ After that, read the docs at https://github.com/lufs-audio/workchain/tree/main/d
 
 <script src="assets/engine.js"></script>
 <script>
-/* copy button */
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-cpy]'); if (!b) return;
-  var t;
-  if (b.getAttribute('data-cpy') === 'prompt') {
-    t = document.getElementById('prompt').textContent.trim();
-  } else {
-    t = b.getAttribute('data-cpy');
-  }
-  var done = function () {
-    var o = b.textContent; b.textContent = 'copied';
-    setTimeout(function () { b.textContent = o; }, 1400);
-  };
+/* copy button — the hidden prompt, copied verbatim */
+var SRC = document.getElementById('src').textContent.trim();
+var toast = document.getElementById('toast');
+var toastTimer;
+function showToast(){
+  toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toast.classList.remove('show'); }, 1500);
+}
+function copyText(t){
+  function done(){ showToast(); }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(t).then(done, done);
   } else {
@@ -242,6 +236,17 @@ document.addEventListener('click', function (e) {
     try { document.execCommand('copy'); } catch (err) {}
     document.body.removeChild(ta); done();
   }
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-copy], #agentcopy'); if (!b) return;
+  var label = b.querySelector('.swap') || b;
+  var text = b === document.getElementById('agentcopy') ? SRC : b.getAttribute('data-copy');
+  copyText(text);
+  var old = label.textContent; var wasBig = (b.id === 'agentcopy');
+  label.textContent = 'copied'; if (wasBig) b.classList.add('done');
+  setTimeout(function () {
+    label.textContent = old; if (wasBig) b.classList.remove('done');
+  }, 1400);
 });
 
 /* the shell line types real commands */
