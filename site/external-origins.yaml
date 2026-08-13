@@ -1,1 +1,19 @@
-IyBDcm9zcy1vcmlnaW4gZGVwZW5kZW5jaWVzIG9mIHRoZSBzZXJ2ZWQgYXJ0aWZhY3QuCiMKIyBUaGUgc2l0ZSBsb2FkcyBleGFjdGx5IG9uZSBjcm9zcy1vcmlnaW4gc3VicmVzb3VyY2U6IHNlbGYtaG9zdGVkIFVtYW1pCiMgYW5hbHl0aWNzIG9uIHVtYW1pLmx1ZnNocS5jb20uIEl0IGlzIGxvYWRlZCBgZGVmZXJgIGFuZCBpcyBhbmFseXRpY3Mtb25seSwKIyBzbyB0aGUgcGFnZSByZW5kZXJzIGlkZW50aWNhbGx5IGlmIHRoZSBvcmlnaW4gaXMgdW5yZWFjaGFibGUuIFRoZSB0aHJlZSB0eXBlCiMgZmFtaWxpZXMgYXJlIHN0aWxsIHNlbGYtaG9zdGVkIGFuZCBpbmxpbmVkIGluIGFzc2V0cy9mb250cy5jc3MsIHRoZSBoZXJvIG1hc2sKIyBpcyBzdGlsbCBhIGRhdGEgVVJJIGluc2lkZSBpbmRleC5odG1sLCBhbmQgdGhlIHZlcmlmaWNhdGlvbiBzZWFsIGlzIHN0aWxsIGEKIyBsb2NhbCBTVkcg4oCUIHRoZSByZW5kZXIgcGF0aCBmZXRjaGVzIG5vdGhpbmcgY3Jvc3Mtb3JpZ2luLiBUaGF0IHBvcnRhYmlsaXR5CiMgcHJvcGVydHkgaXMgcHJlc2VydmVkOyB0aGUgb25lIGFkZGl0aW9uIGlzIGRlZmVycmVkIGFuZCBjYW5ub3QgYWZmZWN0IGl0LgojCiMgc2NyaXB0cy92ZXJpZnkgZmFpbHMgY2xvc2VkIGlmIGFueSBzdWJyZXNvdXJjZSBvcmlnaW4gYXBwZWFycyBpbiB0aGUgYXJ0aWZhY3QKIyB0aGF0IGlzIG5vdCBkZWNsYXJlZCBoZXJlLiBBbmNob3JzIGFyZSBzZXBhcmF0ZTogdGhleSBhcmUgZGVjbGFyZWQgaW4KIyBzaXRlLnlhbWwgdW5kZXIgYG91dGJvdW5kX2xpbmtzYCwgYmVjYXVzZSBhIGxpbmsgaXMgbm90IGEgZGVwZW5kZW5jeS4KZXh0ZXJuYWxfb3JpZ2luczoKICAtIHVybDogaHR0cHM6Ly91bWFtaS5sdWZzaHEuY29tL3NjcmlwdC5qcwogICAgbm90ZTogPi0KICAgICAgU2VsZi1ob3N0ZWQgVW1hbWkgKG91ciBvd24gYm94LCBub3QgYSB0aGlyZC1wYXJ0eSBDRE4pLiBMb2FkZWQgYGRlZmVyYCBhbmQKICAgICAgbmV2ZXIgcmVuZGVyLWJsb2NraW5nOiBpZiB0aGUgb3JpZ2luIGlzIHVucmVhY2hhYmxlIHRoZSBwYWdlIGlzIHVuY2hhbmdlZC4KICAgICAgVGhlIGNvbGxlY3RvciBpcyBQT1NUIC9hcGkvc2VuZCBvbiB0aGUgc2FtZSBvcmlnaW4g4oCUIHNlZSBzaXRlL2hlYWRlcnMueWFtbC4K
+# Cross-origin dependencies of the served artifact.
+#
+# The site loads exactly one cross-origin subresource: self-hosted Umami
+# analytics on umami.lufshq.com. It is loaded `defer` and is analytics-only,
+# so the page renders identically if the origin is unreachable. The three type
+# families are still self-hosted and inlined in assets/fonts.css, the hero mask
+# is still a data URI inside index.html, and the verification seal is still a
+# local SVG — the render path fetches nothing cross-origin. That portability
+# property is preserved; the one addition is deferred and cannot affect it.
+#
+# scripts/verify fails closed if any subresource origin appears in the artifact
+# that is not declared here. Anchors are separate: they are declared in
+# site.yaml under `outbound_links`, because a link is not a dependency.
+external_origins:
+  - url: https://umami.lufshq.com/script.js
+    note: >-
+      Self-hosted Umami (our own box, not a third-party CDN). Loaded `defer` and
+      never render-blocking: if the origin is unreachable the page is unchanged.
+      The collector is POST /api/send on the same origin — see site/headers.yaml.
