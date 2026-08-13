@@ -1,1 +1,33 @@
-IyBOZXV0cmFsIGhlYWRlciBpbnRlbnQuIEF1dGhvcml0YXRpdmU6IHRoZSBDbG91ZGZsYXJlIGBfaGVhZGVyc2AgZmlsZSwgdGhlIG5naW54CiMgY29uZmlnIGluIGRlcGxveS9uZ2lueCBhbmQgdGhlIENhZGR5ZmlsZSBpbiBkZXBsb3kvY2FkZHkgYXJlIGFsbCByZW5kZXJlZCBmcm9tCiMgb3Igd3JpdHRlbiBhZ2FpbnN0IHRoaXMuIFNlZSB3ZWJzaXRlLXBvcnRhYmlsaXR5LzAxLgpoZWFkZXJzOgogICMgSFRNTCBpcyBtdXRhYmxlIGFuZCByZXdyaXR0ZW4gaW4gcGxhY2Ugb24gZXZlcnkgcmVsZWFzZSwgc28gaXQgbXVzdCBuZXZlciBiZQogICMgY2FjaGVkIGltbXV0YWJseSAoUkZDIDgyNDYgaW1tdXRhYmxlIGlzIG9ubHkgY29ycmVjdCBmb3IgdmVyc2lvbmVkIFVSTHMpLgogIC0gcGF0aDogLyouaHRtbAogICAgdmFsdWVzOgogICAgICBDYWNoZS1Db250cm9sOiBuby1jYWNoZQogICAgICBYLUNvbnRlbnQtVHlwZS1PcHRpb25zOiBub3NuaWZmCiAgICAgIFJlZmVycmVyLVBvbGljeTogc3RyaWN0LW9yaWdpbi13aGVuLWNyb3NzLW9yaWdpbgogICAgICBYLUZyYW1lLU9wdGlvbnM6IERFTlkKICAgICAgUGVybWlzc2lvbnMtUG9saWN5OiBnZW9sb2NhdGlvbj0oKSwgY2FtZXJhPSgpLCBtaWNyb3Bob25lPSgpCiAgICAgICMgc2NyaXB0LXNyYyBhbmQgY29ubmVjdC1zcmMgYXJlIGV4dGVuZGVkIGZvciB0aGUgYW5hbHl0aWNzIGJlYWNvbgogICAgICAjIChzZWxmLWhvc3RlZCBVbWFtaSBvbiB1bWFtaS5sdWZzaHEuY29tKS4gQWxsIG90aGVyIGRpcmVjdGl2ZXMgYXJlCiAgICAgICMgdW5jaGFuZ2VkLiAndW5zYWZlLWlubGluZScgaXMgcmVxdWlyZWQgYmVjYXVzZSB0aGUgc3R5bGVzIGFuZCB0aGUgaGVybwogICAgICAjIGJvb3RzdHJhcCBhcmUgaW5saW5lIGluIHRoZSBkb2N1bWVudCBieSBkZXNpZ24gKHRoZSBzaXRlIGhhcyB0byByZW5kZXIKICAgICAgIyBmcm9tIGEgcGxhaW4gY2hlY2tvdXQsIHNvIHRoZXJlIGlzIG5vIGhhc2hpbmcgYnVpbGQgc3RlcCkuCiAgICAgIENvbnRlbnQtU2VjdXJpdHktUG9saWN5OiAiZGVmYXVsdC1zcmMgJ25vbmUnOyBpbWctc3JjICdzZWxmJyBkYXRhOjsgc3R5bGUtc3JjICdzZWxmJyAndW5zYWZlLWlubGluZSc7IHNjcmlwdC1zcmMgJ3NlbGYnICd1bnNhZmUtaW5saW5lJyBodHRwczovL3VtYW1pLmx1ZnNocS5jb207IGZvbnQtc3JjICdzZWxmJyBkYXRhOjsgY29ubmVjdC1zcmMgaHR0cHM6Ly91bWFtaS5sdWZzaHEuY29tOyBiYXNlLXVyaSAnbm9uZSc7IGZvcm0tYWN0aW9uICdub25lJzsgZnJhbWUtYW5jZXN0b3JzICdub25lJyIKCiAgIyBidWlsZC5qc29uIGlzIHRoZSBzZXJ2ZWQgcHJvdmVuYW5jZSBzdGFtcDogaXQgbXVzdCBhbHdheXMgYmUgdGhlIGN1cnJlbnQgb25lLgogIC0gcGF0aDogL2J1aWxkLmpzb24KICAgIHZhbHVlczoKICAgICAgQ2FjaGUtQ29udHJvbDogbm8tY2FjaGUKICAgICAgWC1Db250ZW50LVR5cGUtT3B0aW9uczogbm9zbmlmZgoKICAjIEZpbGVuYW1lcyB1bmRlciAvYXNzZXRzIGFyZSBub3QgY29udGVudC1oYXNoZWQg4oCUIHRoZXkgYXJlIG92ZXJ3cml0dGVuIGluCiAgIyBwbGFjZSBieSBhIHJlbGVhc2Ug4oCUIHNvIHRoZXkgZ2V0IGEgc2hvcnQgZnJlc2huZXNzIHdpbmRvdyBhbmQgcmV2YWxpZGF0aW9uLAogICMgbmV2ZXIgeWVhci1sb25nIGltbXV0YWJsZSBjYWNoaW5nLgogIC0gcGF0aDogL2Fzc2V0cy8qCiAgICB2YWx1ZXM6CiAgICAgIENhY2hlLUNvbnRyb2w6IHB1YmxpYywgbWF4LWFnZT0zNjAwLCBtdXN0LXJldmFsaWRhdGUKICAgICAgWC1Db250ZW50LVR5cGUtT3B0aW9uczogbm9zbmlmZgo=
+# Neutral header intent. Authoritative: the Cloudflare `_headers` file, the nginx
+# config in deploy/nginx and the Caddyfile in deploy/caddy are all rendered from
+# or written against this. See website-portability/01.
+headers:
+  # HTML is mutable and rewritten in place on every release, so it must never be
+  # cached immutably (RFC 8246 immutable is only correct for versioned URLs).
+  - path: /*.html
+    values:
+      Cache-Control: no-cache
+      X-Content-Type-Options: nosniff
+      Referrer-Policy: strict-origin-when-cross-origin
+      X-Frame-Options: DENY
+      Permissions-Policy: geolocation=(), camera=(), microphone=()
+      # script-src and connect-src are extended for the analytics beacon
+      # (self-hosted Umami on umami.lufshq.com). All other directives are
+      # unchanged. 'unsafe-inline' is required because the styles and the hero
+      # bootstrap are inline in the document by design (the site has to render
+      # from a plain checkout, so there is no hashing build step).
+      Content-Security-Policy: "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://umami.lufshq.com; font-src 'self' data:; connect-src https://umami.lufshq.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+  # build.json is the served provenance stamp: it must always be the current one.
+  - path: /build.json
+    values:
+      Cache-Control: no-cache
+      X-Content-Type-Options: nosniff
+
+  # Filenames under /assets are not content-hashed — they are overwritten in
+  # place by a release — so they get a short freshness window and revalidation,
+  # never year-long immutable caching.
+  - path: /assets/*
+    values:
+      Cache-Control: public, max-age=3600, must-revalidate
+      X-Content-Type-Options: nosniff
