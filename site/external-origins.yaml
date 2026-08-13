@@ -12,8 +12,8 @@
 # that is not declared here. Anchors are separate: they are declared in
 # site.yaml under `outbound_links`, because a link is not a dependency.
 external_origins:
+  # scripts/lib/manifest.py parses a small YAML subset and rejects >- (folded
+  # block scalars) by design — prose belongs in # comments, not in note: keys.
+  # Self-hosted Umami (our own box). Loaded defer, never render-blocking;
+  # the page is unchanged if the origin is unreachable.
   - url: https://umami.lufshq.com/script.js
-    note: >-
-      Self-hosted Umami (our own box, not a third-party CDN). Loaded `defer` and
-      never render-blocking: if the origin is unreachable the page is unchanged.
-      The collector is POST /api/send on the same origin — see site/headers.yaml.
