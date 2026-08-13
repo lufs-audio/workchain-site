@@ -56,10 +56,17 @@ routes:
     - /assets/favicon.svg
     - /assets/vh-workchain-ring.svg
 
-# No cross-origin subresource is fetched at load. The fonts used to come from
-# Google Fonts; they are now self-hosted, so this list is deliberately empty and
-# the verifier fails closed if any subresource origin appears.
-external_origins: []
+# Exactly one cross-origin subresource is fetched at load: self-hosted Umami
+# analytics on umami.lufshq.com. It is loaded `defer` and is analytics-only —
+# the render path still fetches nothing cross-origin, and the page is unchanged
+# if the origin is unreachable. The fonts, mask and seal remain local or inlined.
+# scripts/verify fails closed if any subresource origin appears that is not listed.
+external_origins:
+  - url: https://umami.lufshq.com/script.js
+    note: >-
+      Self-hosted Umami (our own box, not a third-party CDN). Loaded `defer` and
+      never render-blocking: if the origin is unreachable the page is unchanged.
+      The collector is POST /api/send on the same origin — see site/headers.yaml.
 
 # What the page tells a visitor to run. Declared here so the advertised command and
 # the package it names cannot drift apart — the scope silently changed from

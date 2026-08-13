@@ -1,12 +1,19 @@
 # Cross-origin dependencies of the served artifact.
 #
-# There are none. The page loads no third-party subresource: the three type
-# families are self-hosted and inlined in assets/fonts.css, the hero mask is a
-# data URI inside index.html, and the verification seal is a local SVG. That is
-# the whole point — a site that cannot render without someone else's CDN is not
-# portable, and the hero's fidelity depends on Space Mono actually arriving.
+# The site loads exactly one cross-origin subresource: self-hosted Umami
+# analytics on umami.lufshq.com. It is loaded `defer` and is analytics-only,
+# so the page renders identically if the origin is unreachable. The three type
+# families are still self-hosted and inlined in assets/fonts.css, the hero mask
+# is still a data URI inside index.html, and the verification seal is still a
+# local SVG — the render path fetches nothing cross-origin. That portability
+# property is preserved; the one addition is deferred and cannot affect it.
 #
 # scripts/verify fails closed if any subresource origin appears in the artifact
 # that is not declared here. Anchors are separate: they are declared in
 # site.yaml under `outbound_links`, because a link is not a dependency.
-external_origins: []
+external_origins:
+  - url: https://umami.lufshq.com/script.js
+    note: >-
+      Self-hosted Umami (our own box, not a third-party CDN). Loaded `defer` and
+      never render-blocking: if the origin is unreachable the page is unchanged.
+      The collector is POST /api/send on the same origin — see site/headers.yaml.

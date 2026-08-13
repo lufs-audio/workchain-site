@@ -11,11 +11,12 @@ headers:
       Referrer-Policy: strict-origin-when-cross-origin
       X-Frame-Options: DENY
       Permissions-Policy: geolocation=(), camera=(), microphone=()
-      # The page has no cross-origin subresources: fonts, the mask and the seal
-      # are all local or inlined. 'unsafe-inline' is required because the styles
-      # and the hero bootstrap are inline in the document by design (the site has
-      # to render from a plain checkout, so there is no hashing build step).
-      Content-Security-Policy: "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      # script-src and connect-src are extended for the analytics beacon
+      # (self-hosted Umami on umami.lufshq.com). All other directives are
+      # unchanged. 'unsafe-inline' is required because the styles and the hero
+      # bootstrap are inline in the document by design (the site has to render
+      # from a plain checkout, so there is no hashing build step).
+      Content-Security-Policy: "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://umami.lufshq.com; font-src 'self' data:; connect-src https://umami.lufshq.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
   # build.json is the served provenance stamp: it must always be the current one.
   - path: /build.json

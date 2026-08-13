@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LUFS Workchain — an audio processing runbook</title>
-<meta name="description" content="An audio processing runbook for sound designers and their agents. A YAML-driven, agent-first audio processing engine where “it worked” means proven, not exited 0.">
+<meta name="description" content="An audio processing runbook for sound designers and their agents. A YAML-driven, agent-first audio processing engine where "it worked" means proven, not exited 0.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <meta property="og:title" content="LUFS Workchain">
 <meta property="og:description" content="An audio processing runbook for sound designers and their agents.">
@@ -115,6 +115,11 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
   .logo span:last-child{display:none}   /* the mark alone still reads */
 }
 </style>
+<!-- The one declared cross-origin dependency: self-hosted Umami on umami.lufshq.com.
+     Deferred and analytics-only, so the page renders identically if the origin is
+     unreachable. Declared in site/external-origins.yaml; scripts/verify fails closed
+     on any origin that is not. -->
+<script defer src="https://umami.lufshq.com/script.js" data-website-id="c4860876-8308-4222-b640-0c355b84c0ff"></script>
 </head>
 <body>
 
