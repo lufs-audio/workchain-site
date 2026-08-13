@@ -56,34 +56,17 @@ routes:
     - /assets/favicon.svg
     - /assets/vh-workchain-ring.svg
 
-# Exactly one cross-origin subresource is fetched at load: self-hosted Umami
-# analytics on umami.lufshq.com. It is loaded `defer` and is analytics-only —
-# the render path still fetches nothing cross-origin, and the page is unchanged
-# if the origin is unreachable. The fonts, mask and seal remain local or inlined.
-# scripts/verify fails closed if any subresource origin appears that is not listed.
 external_origins:
-  # scripts/lib/manifest.py parses a small YAML subset and rejects >- (folded
-  # block scalars) by design — prose belongs in # comments, not in note: keys.
-  # Self-hosted Umami (our own box). Loaded defer, never render-blocking;
-  # the page is unchanged if the origin is unreachable.
   - url: https://umami.lufshq.com/script.js
 
-# What the page tells a visitor to run. Declared here so the advertised command and
-# the package it names cannot drift apart — the scope silently changed from
-# @lufs/workchain to @lufs-audio/workchain once already, and the page kept the old
-# name. scripts/verify checks the command in index.html against this; the optional
-# `scripts/smoke --check-install` asks the registry whether the package resolves.
 install:
   package: "@lufs-audio/workchain"
   command: npm install -g @lufs-audio/workchain
   registry: https://registry.npmjs.org
-  # Flip to true when the first version is published. Kept honest on purpose:
-  # `scripts/smoke --check-install` fails while this claims published but the
-  # registry 404s, so the page cannot quietly advertise a command that errors.
-  published: false
+  # 0.1.0 is live on the registry (verified 2026-08-13). Flip to false only if
+  # a release is ever unpublished.
+  published: true
 
-# Anchors the page links to. Nothing is fetched from these when the page loads;
-# they are listed so a link audit has a declared expectation to check against.
 outbound_links:
   - https://github.com/lufs-audio/workchain
   - https://github.com/lufs-audio/workchain/tree/main/docs
@@ -96,29 +79,20 @@ domains:
 release:
   artifact_name: site.tar.gz
   retain: 20
-  provenance: build.json      # served provenance; see website-portability/10
-  # The house output-branch adapter: CI pushes the verified artifact to this
-  # branch and the host subscribes to it. No provider API, no token, no wrangler.
-  # Same convention as blog-daniel-ramirez-io and the rest of the family.
+  provenance: build.json
   publish_branch: site
   publish_script: ./scripts/publish-site
 
 verification:
   content_probe: /index.html
   smoke_timeout_seconds: 10
-  # Site-specific post-conditions. These are the five constraints the site was
-  # handed over with, turned into machine checks so they cannot rot quietly.
   contract:
-    # 1. the hero face must be self-hosted and never silently fall back
     hero_face: Space Mono
     fonts_css: assets/fonts.css
     fonts_manifest: src/fonts/faces.json
     hero_font_gate: true
-    # 2. the mark's mask stays inlined as a data URI, and matches its source
     inline_mask: true
     mask_source: src/mask/logo-outline-mask.png.b64
-    # 3. every internal reference stays relative, so a subpath works
     relative_paths_only: true
-    # 4. the footer seal is bound to the canonical URL, trailing slash included
     seal: assets/vh-workchain-ring.svg
     seal_payload: https://workchain.lufs.audio/
