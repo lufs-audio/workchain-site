@@ -77,10 +77,10 @@ install:
   package: "@lufs-audio/workchain"
   command: npm install -g @lufs-audio/workchain
   registry: https://registry.npmjs.org
-  # Flip to true when the first version is published. Kept honest on purpose:
-  # `scripts/smoke --check-install` fails while this claims published but the
-  # registry 404s, so the page cannot quietly advertise a command that errors.
-  published: false
+  # 0.1.0 is live on the registry (verified 2026-08-13): `npm install -g
+  # @lufs-audio/workchain` resolves and a verified chain runs from a stranger's
+  # directory. Flip to false only if a release is ever unpublished.
+  published: true
 
 # Anchors the page links to. Nothing is fetched from these when the page loads;
 # they are listed so a link audit has a declared expectation to check against.

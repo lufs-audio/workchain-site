@@ -65,6 +65,23 @@ nav.top{display:flex;align-items:center;gap:20px;
   transition:color .18s ease,border-color .18s ease}
 .cpy button:hover{color:var(--teal);border-color:var(--teal)}
 
+/* agent-first install prompt block */
+.prompt{max-width:640px;margin:0 auto;text-align:left;border:1px solid var(--hair);
+  border-radius:12px;background:rgba(0,0,0,.42);overflow:hidden}
+.prompt .prompt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 16px;border-bottom:1px solid var(--hair2);font-family:var(--mono);
+  font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.prompt .prompt-head .tag{color:var(--teal)}
+.prompt pre{margin:0;padding:16px;font-family:var(--mono);font-size:.78rem;line-height:1.6;
+  color:var(--ink);white-space:pre-wrap;word-break:break-word;overflow-x:auto}
+.prompt button{background:transparent;border:1px solid var(--hair);border-radius:5px;
+  color:var(--faint);font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;
+  text-transform:uppercase;padding:7px 11px;cursor:pointer;transition:color .18s ease,border-color .18s ease;
+  white-space:nowrap}
+.prompt button:hover{color:var(--teal);border-color:var(--teal)}
+.install-fallback{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+  margin-top:18px;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+
 /* the terminal frame — a shell line, not window chrome */
 .frame{border:1px solid var(--hair);border-radius:12px;overflow:hidden;background:#0d0e10}
 .cmdbar{padding:11px 16px;border-bottom:1px solid var(--hair2);background:rgba(237,237,231,.022);
@@ -110,6 +127,7 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
   .cpy::before{position:absolute;left:13px;top:12px}
   .cpy>span{display:block;padding-left:16px}
   .cpy button{position:static;transform:none;align-self:flex-end}
+  .prompt .prompt-head{flex-direction:column;align-items:flex-start;gap:8px}
 }
 @media(max-width:380px){
   .logo span:last-child{display:none}   /* the mark alone still reads */
@@ -143,7 +161,26 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
         <a class="btn" href="https://github.com/lufs-audio/workchain" target="_blank" rel="noopener noreferrer">Download</a>
         <a class="btn ghost" href="https://github.com/lufs-audio/workchain/tree/main/docs" target="_blank" rel="noopener noreferrer">Documentation</a>
       </div>
-      <div style="margin-top:26px"><span class="cpy"><span>npm install -g @lufs-audio/workchain</span><button type="button" data-cpy="npm install -g @lufs-audio/workchain">copy</button></span></div>
+
+      <div style="margin-top:34px">
+        <div class="prompt">
+          <div class="prompt-head"><span class="tag">For your AI agent</span><button type="button" data-cpy="prompt">copy</button></div>
+          <pre id="prompt">I'd like you to set up workchain: an agent-first audio processing runbook from LUFS Audio.
+
+First verify this machine has Node 18+, Python 3.10+, and ffmpeg/ffprobe on PATH. If any are missing, stop and tell me what's missing before continuing.
+
+Install it:
+  npm install -g @lufs-audio/workchain
+
+Then prove the install from a fresh directory, in order:
+  workchain doctor        # does this machine have what the light components need?
+  workchain components    # the registry built into the CLI
+
+After that, read the docs at https://github.com/lufs-audio/workchain/tree/main/docs and https://workchain.lufs.audio, then ask me what audio I'd like to process — a single file, or describe a mix and I'll suggest the chain.</pre>
+        </div>
+        <div class="install-fallback">or run it yourself: <span class="cpy"><span>npm install -g @lufs-audio/workchain</span><button type="button" data-cpy="npm install -g @lufs-audio/workchain">copy</button></span></div>
+      </div>
+
       <p style="font-family:var(--mono);margin-top:22px;font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)">
         apache-2.0 · node 18+
       </p>
@@ -187,7 +224,12 @@ footer{border-top:1px solid var(--hair);margin-top:clamp(48px,8vh,110px);
 /* copy button */
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-cpy]'); if (!b) return;
-  var t = b.getAttribute('data-cpy');
+  var t;
+  if (b.getAttribute('data-cpy') === 'prompt') {
+    t = document.getElementById('prompt').textContent.trim();
+  } else {
+    t = b.getAttribute('data-cpy');
+  }
   var done = function () {
     var o = b.textContent; b.textContent = 'copied';
     setTimeout(function () { b.textContent = o; }, 1400);
