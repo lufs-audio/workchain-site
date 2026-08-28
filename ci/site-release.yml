@@ -71,19 +71,6 @@ jobs:
       - name: Prove the verifier can still fail
         run: python3 scripts/selftest
 
-      - name: Package the release
-        run: python3 scripts/package
-
-      # retain the release off-host, so the hosting platform is never the only
-      # place the deployable site exists
-      - name: Retain the release
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
-        with:
-          name: site-release-${{ github.sha }}
-          path: release/
-          if-no-files-found: error
-          retention-days: 90
-
       # only main publishes; a pull request runs the whole gate and stops here
       - name: Publish to the agnostic `site` branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
